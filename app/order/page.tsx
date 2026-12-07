@@ -11,8 +11,9 @@ interface OrderPageProps {
 
 export default async function OrderPage({ searchParams }: OrderPageProps) {
   const params = await searchParams;
-  const initialOrigin = params.from?.toUpperCase() || 'RUH';
-  const initialDestination = params.to?.toUpperCase() || 'LHR';
+  const hasExplicitOrigin = Boolean(params.from?.trim());
+  const initialOrigin = params.from?.trim().toUpperCase() || 'JED';
+  const initialDestination = params.to?.trim().toUpperCase() || 'LHR';
   const initialTripType = params.trip === 'round-trip' ? 'round-trip' : 'one-way';
   const initialExtended = params.extended === '1';
 
@@ -30,6 +31,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
           initialDestination={initialDestination}
           initialTripType={initialTripType}
           initialExtended={initialExtended}
+          autoDetectOrigin={!hasExplicitOrigin}
         />
       </div>
     </div>

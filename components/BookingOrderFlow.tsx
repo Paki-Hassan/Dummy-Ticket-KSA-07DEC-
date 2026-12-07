@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useMemo, type FormEvent } from 'react';
+import { useState, useMemo, useEffect, useRef, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowLeftRight,
-  Calendar,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -35,6 +34,8 @@ import {
 } from '@/lib/booking';
 import { AirportPicker } from './AirportPicker';
 import { AirlineLogo } from './AirlineLogo';
+import { DatePicker } from './DatePicker';
+import { DropdownSelect } from './DropdownSelect';
 import { FlightOfferList } from './FlightOfferList';
 import {
   PassengerSelector,
@@ -48,6 +49,7 @@ interface BookingOrderFlowProps {
   initialDestination?: string;
   initialTripType?: TripType;
   initialExtended?: boolean;
+  autoDetectOrigin?: boolean;
 }
 
 function addDaysIso(days: number): string {
@@ -57,14 +59,36 @@ function addDaysIso(days: number): string {
 }
 
 export function BookingOrderFlow({
-  initialOrigin = 'RUH',
+  initialOrigin = 'JED',
   initialDestination = 'LHR',
   initialTripType = 'one-way',
   initialExtended = false,
+  autoDetectOrigin = false,
 }: BookingOrderFlowProps) {
   const [tripType, setTripType] = useState<TripType>(initialTripType);
   const [origin, setOrigin] = useState(initialOrigin);
   const [destination, setDestination] = useState(initialDestination);
+  const userEditedOriginRef = useRef(false);
+
+  useEffect(() => {
+    if (!autoDetectOrigin) return;
+    let cancelled = false;
+    fetch('/api/geo/airport', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { iata?: string } | null) => {
+        if (cancelled || userEditedOriginRef.current) return;
+        const detected = data?.iata?.trim().toUpperCase();
+        if (detected && /^[A-Z]{3}$/.test(detected) && detected !== initialDestination.toUpperCase()) {
+          setOrigin(detected);
+        }
+      })
+      .catch(() => {
+        // Keep JED fallback silently
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [autoDetectOrigin, initialDestination]);
   const [departureDate, setDepartureDate] = useState(() => addDaysIso(14));
   const [returnDate, setReturnDate] = useState(() => addDaysIso(24));
   const [passengerCounts, setPassengerCounts] = useState<PassengerCounts>({
@@ -255,6 +279,7 @@ export function BookingOrderFlow({
   }, [currentInput, origin, destination, selectedOffer]);
 
   const handleSwapAirports = () => {
+    userEditedOriginRef.current = true;
     const prevOrigin = origin;
     setOrigin(destination);
     setDestination(prevOrigin);
@@ -403,6 +428,7 @@ export function BookingOrderFlow({
                 label="From"
                 value={origin}
                 onChange={(val) => {
+                  userEditedOriginRef.current = true;
                   setOrigin(val);
                   clearAvailabilitySelection();
                 }}
@@ -436,70 +462,33 @@ export function BookingOrderFlow({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="departure-date"
-                className="block text-sm font-display font-bold text-[#1D2766]"
-              >
-                Departure Date
-              </label>
-              <div className="relative">
-                <Calendar
-                  className="w-4 h-4 text-[#4A5578] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  id="departure-date"
-                  type="date"
-                  value={departureDate}
-                  onChange={(e) => {
-                    setDepartureDate(e.target.value);
-                    clearAvailabilitySelection();
-                  }}
-                  className={`w-full pl-10 pr-4 py-3.5 rounded-2xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
-                    errors.departureDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
-                  }`}
-                />
-              </div>
-              {errors.departureDate && (
-                <p role="alert" className="text-xs font-medium text-[#B91C1C]">
-                  {errors.departureDate}
-                </p>
-              )}
-            </div>
+            <DatePicker
+              id="departure-date"
+              label="Departure Date"
+              value={departureDate}
+              minDate={addDaysIso(0)}
+              onChange={(nextDate) => {
+                setDepartureDate(nextDate);
+                if (returnDate && returnDate < nextDate) {
+                  setReturnDate(nextDate);
+                }
+                clearAvailabilitySelection();
+              }}
+              error={errors.departureDate}
+            />
 
             {tripType === 'round-trip' && (
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="return-date"
-                  className="block text-sm font-display font-bold text-[#1D2766]"
-                >
-                  Return Date
-                </label>
-                <div className="relative">
-                  <Calendar
-                    className="w-4 h-4 text-[#4A5578] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="return-date"
-                    type="date"
-                    value={returnDate}
-                    onChange={(e) => {
-                      setReturnDate(e.target.value);
-                      clearAvailabilitySelection();
-                    }}
-                    className={`w-full pl-10 pr-4 py-3.5 rounded-2xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
-                      errors.returnDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
-                    }`}
-                  />
-                </div>
-                {errors.returnDate && (
-                  <p role="alert" className="text-xs font-medium text-[#B91C1C]">
-                    {errors.returnDate}
-                  </p>
-                )}
-              </div>
+              <DatePicker
+                id="return-date"
+                label="Return Date"
+                value={returnDate}
+                minDate={departureDate || addDaysIso(0)}
+                onChange={(nextDate) => {
+                  setReturnDate(nextDate);
+                  clearAvailabilitySelection();
+                }}
+                error={errors.returnDate}
+              />
             )}
           </div>
 
@@ -621,23 +610,18 @@ export function BookingOrderFlow({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-            <div className="sm:col-span-3 space-y-1.5">
-              <label
-                htmlFor="passenger-title"
-                className="block text-sm font-display font-bold text-[#1D2766]"
-              >
-                Title
-              </label>
-              <select
+            <div className="sm:col-span-3">
+              <DropdownSelect<PassengerTitle>
                 id="passenger-title"
+                label="Title"
                 value={passengerTitle}
-                onChange={(e) => setPassengerTitle(e.target.value as PassengerTitle)}
-                className="w-full px-3.5 py-3.5 rounded-2xl bg-white border border-[#B8E3DC] text-sm text-[#1D2766] focus:outline-2 focus:outline-[#1D2766]"
-              >
-                <option value="Mr">Mr</option>
-                <option value="Ms">Ms</option>
-                <option value="Mrs">Mrs</option>
-              </select>
+                onChange={setPassengerTitle}
+                options={[
+                  { value: 'Mr', label: 'Mr' },
+                  { value: 'Ms', label: 'Ms' },
+                  { value: 'Mrs', label: 'Mrs' },
+                ]}
+              />
             </div>
 
             <div className="sm:col-span-4 space-y-1.5">
@@ -841,34 +825,19 @@ export function BookingOrderFlow({
           </div>
 
           {deliveryOption === 'scheduled' && (
-            <div className="rounded-2xl bg-[#F8FEFD] border border-[#CBE7E2] p-4 space-y-1.5">
-              <label
-                htmlFor="scheduled-delivery-date"
-                className="block text-xs font-display font-bold text-[#1D2766]"
-              >
-                Scheduled Delivery Date
-              </label>
-              <div className="relative max-w-xs">
-                <Calendar
-                  className="w-4 h-4 text-[#4A5578] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
+            <div className="rounded-2xl bg-[#F8FEFD] border border-[#CBE7E2] p-4">
+              <div className="max-w-xs">
+                <DatePicker
                   id="scheduled-delivery-date"
-                  type="date"
+                  label="Scheduled Delivery Date"
                   value={scheduledDate}
-                  max={departureDate || undefined}
-                  onChange={(e) => setScheduledDate(e.target.value)}
-                  className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
-                    errors.scheduledDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
-                  }`}
+                  minDate={addDaysIso(0)}
+                  maxDate={departureDate || undefined}
+                  onChange={setScheduledDate}
+                  error={errors.scheduledDate}
+                  compact
                 />
               </div>
-              {errors.scheduledDate && (
-                <p role="alert" className="text-xs font-medium text-[#B91C1C]">
-                  {errors.scheduledDate}
-                </p>
-              )}
             </div>
           )}
 

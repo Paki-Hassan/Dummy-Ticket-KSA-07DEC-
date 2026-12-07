@@ -51,7 +51,7 @@ export function AirportPicker({
   value,
   onChange,
   error,
-  placeholder = 'Search city or IATA code',
+  placeholder = 'City, airport or code',
 }: AirportPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -74,7 +74,12 @@ export function AirportPicker({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const matches = useMemo(() => searchAirports(query, 30), [query]);
+  const trimmedQuery = query.trim();
+  const hasMinChars = trimmedQuery.length >= 3;
+  const matches = useMemo(
+    () => (hasMinChars ? searchAirports(trimmedQuery, 30) : []),
+    [hasMinChars, trimmedQuery]
+  );
 
   const selectAirport = (airport: Airport) => {
     onChange(airport.iata);
@@ -121,15 +126,17 @@ export function AirportPicker({
           setActiveIndex(0);
           setTimeout(() => inputRef.current?.focus(), 0);
         }}
-        className={`w-full min-h-[54px] px-4 py-2.5 rounded-2xl bg-white border-[1.5px] flex items-center gap-3 cursor-text transition-colors ${
+        className={`w-full min-h-[54px] px-4 py-2.5 rounded-2xl bg-white border-[1.5px] flex items-center justify-between gap-3 cursor-text transition-colors ${
           error
             ? 'border-[#DC2626]'
             : open
-            ? 'border-[#1D2766] ring-2 ring-[#1D2766]/10'
-            : 'border-[#B8E3DC] hover:border-[#1D2766]'
+            ? 'border-[#0F766E] ring-2 ring-[#0F766E]/15'
+            : 'border-[#B8E3DC] hover:border-[#0F766E]'
         }`}
       >
-        <Icon className="w-[18px] h-[18px] text-[#1D2766] shrink-0" aria-hidden="true" />
+        {!open && (
+          <Icon className="w-[18px] h-[18px] text-[#1D2766] shrink-0" aria-hidden="true" />
+        )}
 
         {open ? (
           <div className="flex-1 flex items-center gap-2 min-w-0">
@@ -150,8 +157,8 @@ export function AirportPicker({
                 setActiveIndex(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder={selectedAirport ? `${selectedAirport.city} (${selectedAirport.iata})` : placeholder}
-              className="w-full bg-transparent text-[15px] text-[#1D2766] placeholder:text-[#8A96B2] focus:outline-none"
+              placeholder={placeholder}
+              className="w-full bg-transparent text-[15px] text-[#1D2766] placeholder:text-[#94A3B8] focus:outline-none"
             />
             {query && (
               <button
@@ -204,22 +211,31 @@ export function AirportPicker({
             )}
           </button>
         )}
+
+        {open && (
+          <Icon className="w-[18px] h-[18px] text-[#4A5578] shrink-0" aria-hidden="true" />
+        )}
       </div>
 
-      {/* Dropdown List — Flag + Bold-matched City + Country + Right-aligned IATA (no airport names) */}
+      {/* Dropdown List — Requires at least 3 characters, then shows Flag + Bold-matched City + Country + IATA */}
       {open && (
-        <div className="absolute z-40 left-0 right-0 mt-1.5 bg-white rounded-2xl border border-[#1D2766]/75 shadow-[0_14px_34px_-10px_rgba(29,39,102,0.22)] overflow-hidden">
-          <ul
-            id={`${id}-listbox`}
-            role="listbox"
-            aria-label={`${label} cities`}
-            className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9]"
-          >
-            {matches.length === 0 ? (
-              <li className="px-4 py-5 text-xs text-[#6B7699] text-center">
-                No city matched &ldquo;{query}&rdquo;. Try any world city or 3-letter IATA code.
-              </li>
-            ) : (
+        <div className="absolute z-40 left-0 right-0 mt-1.5 bg-white rounded-2xl border border-[#CBD5E1] shadow-[0_14px_34px_-10px_rgba(29,39,102,0.16)] overflow-hidden">
+          {!hasMinChars ? (
+            <div className="px-5 py-4 text-sm text-[#4A5578] leading-snug">
+              Keep typing — at least 3 characters
+            </div>
+          ) : (
+            <ul
+              id={`${id}-listbox`}
+              role="listbox"
+              aria-label={`${label} cities`}
+              className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9]"
+            >
+              {matches.length === 0 ? (
+                <li className="px-4 py-5 text-xs text-[#6B7699] text-center">
+                  No city matched &ldquo;{query}&rdquo;. Try any world city or 3-letter IATA code.
+                </li>
+              ) : (
               matches.map((airport, idx) => {
                 const isSelected = airport.iata === value;
                 const isActive = idx === activeIndex;
@@ -260,7 +276,8 @@ export function AirportPicker({
                 );
               })
             )}
-          </ul>
+            </ul>
+          )}
         </div>
       )}
 

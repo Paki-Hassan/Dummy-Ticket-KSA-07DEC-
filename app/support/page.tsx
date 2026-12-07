@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Clock, Headphones, Mail, Send } from 'lucide-react';
+import { DropdownSelect } from '@/components/DropdownSelect';
 import { FaqAccordion } from '@/components/FaqAccordion';
 
 export default function SupportPage() {
@@ -171,26 +172,20 @@ export default function SupportPage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="support-topic"
-                      className="block text-sm font-display font-bold text-[#1D2766]"
-                    >
-                      Topic
-                    </label>
-                    <select
-                      id="support-topic"
-                      value={topic}
-                      onChange={(e) => setTopic(e.target.value)}
-                      className="w-full px-4 py-3 rounded-2xl bg-white border border-[#B8E3DC] text-sm text-[#1D2766] focus:outline-2 focus:outline-[#1D2766]"
-                    >
-                      <option>PNR Verification Help</option>
-                      <option>Flexible Reservation Correction</option>
-                      <option>Upgrade to Full Ticket</option>
-                      <option>Visa Application Question</option>
-                      <option>Billing or Receipt</option>
-                    </select>
-                  </div>
+                  <DropdownSelect
+                    id="support-topic"
+                    label="Topic"
+                    value={topic}
+                    onChange={setTopic}
+                    compact
+                    options={[
+                      { value: 'PNR Verification Help', label: 'PNR Verification Help' },
+                      { value: 'Flexible Reservation Correction', label: 'Flexible Reservation Correction' },
+                      { value: 'Upgrade to Full Ticket', label: 'Upgrade to Full Ticket' },
+                      { value: 'Visa Application Question', label: 'Visa Application Question' },
+                      { value: 'Billing or Receipt', label: 'Billing or Receipt' },
+                    ]}
+                  />
                   <div className="space-y-1.5">
                     <label
                       htmlFor="support-pnr"

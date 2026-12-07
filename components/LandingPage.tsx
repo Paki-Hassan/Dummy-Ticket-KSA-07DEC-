@@ -8,11 +8,8 @@ import {
   ArrowRight,
   CalendarClock,
   CheckCircle2,
-  Clock,
   FileText,
   Headphones,
-  Laptop,
-  Plane,
   PlaneTakeoff,
   ShieldCheck,
   Sparkles,
@@ -49,10 +46,10 @@ export function LandingPage() {
             <div className="lg:col-span-6 space-y-6">
               <div className="space-y-4">
                 <h1 className="font-display font-extrabold text-[#1D2766] text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.08] tracking-tight text-balance">
-                  Get a verifiable flight reservation in 2 minutes
+                  Get a verifiable flight booking in minutes
                 </h1>
                 <p className="text-base sm:text-lg text-[#3D496B] leading-relaxed max-w-lg">
-                  A dummy ticket is a real flight reservation with a live PNR, not a purchased ticket. Use it for visa applications, airline check-in, proof of onward travel, and immigration checks. Verify it on the global GDS that embassies use. From SAR 20, delivered by email in minutes.
+                  A dummy ticket is a real flight reservation with a live PNR, not a purchased ticket. Use it for visa applications, airline check-in, proof of onward travel, and immigration checks. Verify it on the global GDS that airlines/embassies use. From SAR 20, delivered by email or download in minutes.
                 </p>
               </div>
 
@@ -127,7 +124,7 @@ export function LandingPage() {
             </div>
             <div className="space-y-1 sm:border-x sm:border-[#CBE7E2]">
               <p className="font-display font-extrabold text-lg text-[#1D2766]">
-                2 min delivery
+                Few mins delivery
               </p>
               <p className="text-sm text-[#4A5578]">by email &amp; instant download</p>
             </div>
@@ -210,70 +207,14 @@ export function LandingPage() {
         <div className="max-w-[1200px] mx-auto space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-[#1D2766] tracking-tight text-balance">
-              Trusted by thousands of travelers since 2019
+              Hundreds of happy travelers
             </h2>
             <p className="text-base text-[#4A5578]">
-              Dummy Ticket KSA helps travelers across Saudi Arabia and worldwide enjoy their adventures with less stress &amp; more freedom.
+              Travel Without the Hassle. Explore Without Limits :)
             </p>
           </div>
 
           <TestimonialsCarousel />
-        </div>
-      </section>
-
-      {/* Section: Perfect For */}
-      <section className="py-16 px-4 sm:px-6">
-        <div className="max-w-[1200px] mx-auto space-y-10">
-          <div className="text-center max-w-2xl mx-auto">
-            <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-[#1D2766] tracking-tight text-balance">
-              Dummy Ticket KSA is perfect for...
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                icon: Laptop,
-                title: 'Digital nomads',
-                desc: 'Who are staying in different countries for extended periods of time without fixed return dates.',
-              },
-              {
-                icon: Plane,
-                title: 'Frequent travelers',
-                desc: 'Who aren’t sure of their onward travel plans yet and want more flexible schedules.',
-              },
-              {
-                icon: FileText,
-                title: 'Visa applicants',
-                desc: 'Applying at VFS Global, Tasheer, or embassies who need verifiable itineraries without risking full airfare.',
-              },
-              {
-                icon: Clock,
-                title: 'Last minute trips',
-                desc: 'When you are at the airport check-in desk and need proof of onward travel without delay or hassle.',
-              },
-            ].map((card) => (
-              <div
-                key={card.title}
-                className="bg-[#F6FCFB] rounded-3xl border border-[#CBE7E2] p-6 space-y-3"
-              >
-                <div className="w-11 h-11 rounded-2xl bg-[#69DFCE] flex items-center justify-center text-[#1D2766]">
-                  <card.icon className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <h3 className="font-display font-bold text-lg text-[#1D2766]">{card.title}</h3>
-                <p className="text-sm leading-relaxed text-[#4A5578]">{card.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="text-center">
-            <Link
-              href="/order"
-              className="btn-sparkling-gold inline-flex items-center justify-center px-8 py-4 rounded-full font-display font-extrabold text-sm tracking-tight"
-            >
-              Book Now
-            </Link>
-          </div>
         </div>
       </section>
 
@@ -333,72 +274,6 @@ export function LandingPage() {
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Section: Simple 3-Step Booking Process */}
-      <section id="how-it-works" className="py-16 px-4 sm:px-6">
-        <div className="max-w-[1200px] mx-auto space-y-10">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-[#1D2766] tracking-tight text-balance">
-              Simple booking process
-            </h2>
-            <p className="text-base text-[#4A5578]">
-              From search to verifiable itinerary in three straightforward steps.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                num: '01',
-                title: 'Enter your route',
-                desc: 'Specify your departure & arrival airports, dates, one-way or return, and passenger details exactly as on your passport.',
-              },
-              {
-                num: '02',
-                title: 'Make the reservation',
-                desc: 'A genuine reservation with a live PNR code is booked by a registered travel agency. Pay securely in SAR.',
-              },
-              {
-                num: '03',
-                title: 'Download your reservation',
-                desc: 'Download your flight itinerary right away or from your email confirmation, and verify it on the airline website or our PNR portal.',
-              },
-            ].map((step) => (
-              <div
-                key={step.num}
-                className="bg-[#EAFBF8] rounded-3xl border border-[#CBE7E2] p-7 flex flex-col justify-between gap-6"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <h3 className="font-display font-bold text-xl text-[#1D2766]">
-                    {step.title}
-                  </h3>
-                  <span className="font-mono font-bold text-2xl text-[#0F766E] tabular-nums">
-                    {step.num}
-                  </span>
-                </div>
-                <p className="text-sm leading-relaxed text-[#3D496B]">{step.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/order"
-              className="btn-sparkling-gold inline-flex items-center justify-center px-8 py-4 rounded-full font-display font-extrabold text-sm"
-            >
-              Book Now
-            </Link>
-            <button
-              type="button"
-              onClick={() => setSampleOpen(true)}
-              className="inline-flex items-center gap-1.5 text-sm font-display font-bold text-[#1D2766] hover:underline px-4 py-2"
-            >
-              <span>See a sample ticket</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
           </div>
         </div>
       </section>

@@ -45,7 +45,7 @@ export function SiteFooter() {
 
           <nav
             aria-label="Footer Navigation"
-            className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-8 text-sm"
+            className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm"
           >
             <div className="space-y-3">
               <p className="font-display font-bold text-white text-xs uppercase tracking-wider">
@@ -111,29 +111,6 @@ export function SiteFooter() {
                 <li>
                   <Link href="/terms" className="hover:text-[#B4F1E7] transition-colors">
                     Terms &amp; Conditions
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-3">
-              <p className="font-display font-bold text-white text-xs uppercase tracking-wider">
-                Partners
-              </p>
-              <ul className="space-y-2.5 text-white/80">
-                <li>
-                  <Link href="/affiliate" className="hover:text-[#B4F1E7] transition-colors">
-                    Affiliates
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/order?trip=round-trip" className="hover:text-[#B4F1E7] transition-colors">
-                    Round-trip Holds
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/order?extended=1" className="hover:text-[#B4F1E7] transition-colors">
-                    14-Day Visa Holds
                   </Link>
                 </li>
               </ul>
