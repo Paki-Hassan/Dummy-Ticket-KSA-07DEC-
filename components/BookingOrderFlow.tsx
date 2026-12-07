@@ -1,27 +1,29 @@
 'use client';
 
 import { useState, useMemo, type FormEvent } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowLeftRight,
   Calendar,
   CalendarClock,
+  Check,
   CheckCircle2,
   Clock,
-  CreditCard,
   Loader2,
+  Lock,
   MessageSquareText,
   Plane,
   Search,
-  ShieldCheck,
   User,
 } from 'lucide-react';
 import type { LiveFlightOffer } from '@/lib/gojinko';
 import {
+  BOOKING_TIER_BASE_SAR,
   FLEXIBLE_CORRECTION_SAR,
+  VALIDITY_SURCHARGE_SAR,
   buildFlightSegments,
   calculateBookingPrice,
-  getTierValiditySar,
   validateBookingInput,
   type BookingInput,
   type BookingTier,
@@ -80,6 +82,7 @@ export function BookingOrderFlow({
   const [phone, setPhone] = useState('');
 
   const [deliveryOption, setDeliveryOption] = useState<BookingTier>('instant');
+  const [scheduledDate, setScheduledDate] = useState(() => addDaysIso(3));
   const [flexibleCorrection, setFlexibleCorrection] = useState(false);
   const [specialRequests, setSpecialRequests] = useState('');
   const [validityDays, setValidityDays] = useState<TicketValidityDays>(
@@ -112,6 +115,7 @@ export function BookingOrderFlow({
   }, [daysUntilFlight]);
 
   const [errors, setErrors] = useState<ValidationErrors>({});
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [confirmed, setConfirmed] = useState<ReservationRecord | null>(null);
@@ -200,8 +204,9 @@ export function BookingOrderFlow({
       lastName,
       email,
       phone,
-      deliveryMode: 'instant',
+      deliveryMode: deliveryOption === 'scheduled' ? 'scheduled' : 'instant',
       bookingTier: deliveryOption,
+      scheduledDate: deliveryOption === 'scheduled' ? scheduledDate : undefined,
       flexibleCorrection,
       extendedValidity: effectiveValidityDays === 14,
       validityDays: effectiveValidityDays,
@@ -224,6 +229,7 @@ export function BookingOrderFlow({
       email,
       phone,
       deliveryOption,
+      scheduledDate,
       flexibleCorrection,
       effectiveValidityDays,
       totalPassengers,
@@ -262,6 +268,11 @@ export function BookingOrderFlow({
     const validation = validateBookingInput(currentInput);
     setErrors(validation);
     if (Object.keys(validation).length > 0) {
+      return;
+    }
+
+    if (!agreedToTerms) {
+      setSubmitError('Please confirm your details and agree to the Terms & Conditions and Privacy Policy.');
       return;
     }
 
@@ -736,33 +747,35 @@ export function BookingOrderFlow({
           <div
             role="radiogroup"
             aria-label="Booking delivery option"
-            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-4"
           >
             <button
               type="button"
               role="radio"
               aria-checked={deliveryOption === 'instant'}
               onClick={() => setDeliveryOption('instant')}
-              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 cursor-pointer ${
+              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 cursor-pointer flex flex-col justify-between ${
                 deliveryOption === 'instant'
                   ? 'bg-[#EAFBF8] border-[#1D2766] ring-1 ring-[#1D2766]/10'
                   : 'bg-white border-[#CBE7E2] hover:bg-[#F8FEFD]'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display font-bold text-sm text-[#1D2766]">
-                  Receive Now
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#1D2766] tabular-nums">
-                  {deliveryOption === 'instant' && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
-                  )}
-                  20 SAR
-                </span>
+              <div className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-display font-bold text-sm text-[#1D2766]">
+                    Receive Now
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-[#1D2766] tabular-nums shrink-0">
+                    {deliveryOption === 'instant' && (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+                    )}
+                    20 SAR
+                  </span>
+                </div>
+                <p className="text-xs text-[#4A5578] leading-relaxed">
+                  Delivered within a few minutes. Active immediately.
+                </p>
               </div>
-              <p className="text-xs text-[#4A5578]">
-                Delivered within a few minutes. Active immediately.
-              </p>
             </button>
 
             <button
@@ -770,28 +783,94 @@ export function BookingOrderFlow({
               role="radio"
               aria-checked={deliveryOption === 'live-pnr'}
               onClick={() => setDeliveryOption('live-pnr')}
-              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 cursor-pointer ${
+              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 cursor-pointer flex flex-col justify-between ${
                 deliveryOption === 'live-pnr'
                   ? 'bg-[#EAFBF8] border-[#1D2766] ring-1 ring-[#1D2766]/10'
                   : 'bg-white border-[#CBE7E2] hover:bg-[#F8FEFD]'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display font-bold text-sm text-[#1D2766]">
-                  Live PNR Booking
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#1D2766] tabular-nums">
-                  {deliveryOption === 'live-pnr' && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
-                  )}
-                  30 SAR
-                </span>
+              <div className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-display font-bold text-sm text-[#1D2766]">
+                    Live PNR Booking
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-[#1D2766] tabular-nums shrink-0">
+                    {deliveryOption === 'live-pnr' && (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+                    )}
+                    30 SAR
+                  </span>
+                </div>
+                <p className="text-xs text-[#4A5578] leading-relaxed">
+                  Retrievable on the airline website. Delivered within a few minutes.
+                </p>
+                <p className="text-[11px] font-medium text-[#0F766E] leading-snug pt-0.5">
+                  We might automatically select the best flight for your itinerary.
+                </p>
               </div>
-              <p className="text-xs text-[#4A5578]">
-                Retrievable on the airline website. Delivered within a few minutes.
-              </p>
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={deliveryOption === 'scheduled'}
+              onClick={() => setDeliveryOption('scheduled')}
+              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 cursor-pointer flex flex-col justify-between ${
+                deliveryOption === 'scheduled'
+                  ? 'bg-[#EAFBF8] border-[#1D2766] ring-1 ring-[#1D2766]/10'
+                  : 'bg-white border-[#CBE7E2] hover:bg-[#F8FEFD]'
+              }`}
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-display font-bold text-sm text-[#1D2766]">
+                    Buy Now, Receive Later
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-[#1D2766] tabular-nums shrink-0">
+                    {deliveryOption === 'scheduled' && (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+                    )}
+                    31 SAR
+                  </span>
+                </div>
+                <p className="text-xs text-[#4A5578] leading-relaxed">
+                  Schedule ticket activation on the exact morning of your visa appointment.
+                </p>
+              </div>
             </button>
           </div>
+
+          {deliveryOption === 'scheduled' && (
+            <div className="rounded-2xl bg-[#F8FEFD] border border-[#CBE7E2] p-4 space-y-1.5">
+              <label
+                htmlFor="scheduled-delivery-date"
+                className="block text-xs font-display font-bold text-[#1D2766]"
+              >
+                Scheduled Delivery Date
+              </label>
+              <div className="relative max-w-xs">
+                <Calendar
+                  className="w-4 h-4 text-[#4A5578] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  id="scheduled-delivery-date"
+                  type="date"
+                  value={scheduledDate}
+                  max={departureDate || undefined}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                  className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
+                    errors.scheduledDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
+                  }`}
+                />
+              </div>
+              {errors.scheduledDate && (
+                <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                  {errors.scheduledDate}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Choose Ticket Validity segmented selector */}
           <div className="space-y-2.5 pt-1">
@@ -809,7 +888,7 @@ export function BookingOrderFlow({
                 const isDisabled =
                   daysUntilFlight !== null && daysUntilFlight >= 0 && days > 2 && daysUntilFlight < days;
                 const isSelected = effectiveValidityDays === days;
-                const priceSar = getTierValiditySar(deliveryOption, days);
+                const surchargeSar = VALIDITY_SURCHARGE_SAR[days];
 
                 return (
                   <button
@@ -819,16 +898,16 @@ export function BookingOrderFlow({
                     aria-checked={isSelected}
                     disabled={isDisabled}
                     onClick={() => setValidityDays(days)}
-                    className={`px-3 sm:px-3.5 py-4 flex items-center justify-between gap-1.5 text-left text-[11px] sm:text-xs transition-colors tabular-nums ${
+                    className={`px-3.5 sm:px-4 py-4 flex items-center justify-between gap-2 text-left text-xs sm:text-[13px] transition-colors tabular-nums ${
                       isDisabled
                         ? 'bg-white text-[#94A3B8] cursor-not-allowed'
                         : isSelected
-                          ? 'bg-[#B9E3E1] text-[#0F172A] font-medium'
+                          ? 'bg-[#B9E3E1] text-[#0F172A] font-semibold'
                           : 'bg-white text-[#1E293B] hover:bg-[#F4FBFA] cursor-pointer'
                     }`}
                   >
                     <span className="leading-snug">
-                      {days} Days - SAR {priceSar.toFixed(2)} / reservation
+                      {days} Days - {surchargeSar === 0 ? 'Free' : `+${surchargeSar} SAR`}
                     </span>
                     {isSelected && !isDisabled && (
                       <CheckCircle2
@@ -882,7 +961,7 @@ export function BookingOrderFlow({
                 </div>
               </div>
               <span className="font-mono text-sm font-bold text-[#1D2766] shrink-0 tabular-nums">
-                +15 SAR
+                +{FLEXIBLE_CORRECTION_SAR} SAR
               </span>
             </label>
           </div>
@@ -955,10 +1034,22 @@ export function BookingOrderFlow({
         <div className="space-y-2.5 text-sm tabular-nums">
           <div className="flex items-center justify-between text-[#3D496B]">
             <span>
-              {deliveryOption === 'live-pnr' ? 'Live PNR Booking' : 'Receive Now'} ({effectiveValidityDays} Days)
+              {deliveryOption === 'live-pnr'
+                ? 'Live PNR Booking'
+                : deliveryOption === 'scheduled'
+                  ? 'Buy Now, Receive Later'
+                  : 'Receive Now'}
             </span>
             <span className="font-mono font-semibold text-[#1D2766]">
-              {getTierValiditySar(deliveryOption, effectiveValidityDays)} SAR
+              {BOOKING_TIER_BASE_SAR[deliveryOption]} SAR
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-[#3D496B]">
+            <span>Ticket Validity ({effectiveValidityDays} Days)</span>
+            <span className="font-mono font-semibold text-[#1D2766]">
+              {VALIDITY_SURCHARGE_SAR[effectiveValidityDays] === 0
+                ? 'Free'
+                : `+${VALIDITY_SURCHARGE_SAR[effectiveValidityDays]} SAR`}
             </span>
           </div>
           {pricing.flexibleUsd > 0 && (
@@ -999,25 +1090,62 @@ export function BookingOrderFlow({
           </div>
         )}
 
+        <label className="flex items-start gap-3 cursor-pointer select-none">
+          <span className="relative mt-0.5 flex items-center justify-center shrink-0">
+            <input
+              type="checkbox"
+              checked={agreedToTerms}
+              onChange={(e) => {
+                setAgreedToTerms(e.target.checked);
+                if (e.target.checked && submitError.includes('Terms & Conditions')) {
+                  setSubmitError('');
+                }
+              }}
+              className="peer sr-only"
+            />
+            <span className="w-5 h-5 rounded-md border-2 border-[#B8C4D4] bg-white peer-checked:bg-[#0F766E] peer-checked:border-[#0F766E] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1D2766] transition-colors flex items-center justify-center">
+              {agreedToTerms && (
+                <Check className="w-3.5 h-3.5 text-white stroke-[3]" aria-hidden="true" />
+              )}
+            </span>
+          </span>
+          <span className="text-xs sm:text-[13px] leading-relaxed text-[#3D496B]">
+            I confirm all details above are correct and I agree to the{' '}
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-[#0F766E] hover:underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              Terms &amp; Conditions
+            </Link>{' '}
+            and{' '}
+            <Link
+              href="/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-[#0F766E] hover:underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              Privacy Policy
+            </Link>
+            .
+          </span>
+        </label>
+
         <button
           type="submit"
-          disabled={submitting}
-          className="btn-sparkling-gold w-full py-4 px-6 rounded-full disabled:opacity-60 font-display font-extrabold text-base flex items-center justify-center gap-2"
+          disabled={submitting || !agreedToTerms}
+          className="btn-sparkling-gold w-full py-4 px-6 rounded-2xl disabled:opacity-50 disabled:cursor-not-allowed font-display font-extrabold text-base flex items-center justify-center gap-2 transition-opacity"
         >
-          <CreditCard className="w-4 h-4" aria-hidden="true" />
-          <span>{submitting ? 'Issuing Reservation...' : 'Complete Reservation'}</span>
+          <Lock className="w-4 h-4" aria-hidden="true" />
+          <span>
+            {submitting
+              ? 'Issuing Reservation...'
+              : `Pay SAR ${pricing.totalSar.toFixed(2)}`}
+          </span>
         </button>
-
-        <div className="space-y-2 text-xs text-[#3D496B]">
-          <p className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#0F766E] shrink-0" aria-hidden="true" />
-            <span>Verifiable airline PNR generated instantly</span>
-          </p>
-          <p className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#0F766E] shrink-0" aria-hidden="true" />
-            <span>Auto-cancels after validity — zero hidden fees</span>
-          </p>
-        </div>
       </aside>
     </form>
   );

@@ -4,7 +4,7 @@ export type TripType = 'one-way' | 'round-trip';
 export type DeliveryMode = 'instant' | 'scheduled';
 export type PassengerTitle = 'Mr' | 'Ms' | 'Mrs';
 export type TicketValidityDays = 2 | 7 | 14;
-export type BookingTier = 'instant' | 'live-pnr';
+export type BookingTier = 'instant' | 'live-pnr' | 'scheduled';
 
 export interface BookingInput {
   tripType: TripType;
@@ -94,15 +94,16 @@ export const VALIDITY_TIERS_SAR: Record<TicketValidityDays, number> = {
 export const BOOKING_TIER_BASE_SAR: Record<BookingTier, number> = {
   instant: 20,
   'live-pnr': 30,
+  scheduled: 31,
 };
 
 export const VALIDITY_SURCHARGE_SAR: Record<TicketValidityDays, number> = {
   2: 0,
-  7: 15,
-  14: 23,
+  7: 10,
+  14: 20,
 };
 
-export const FLEXIBLE_CORRECTION_SAR = 15;
+export const FLEXIBLE_CORRECTION_SAR = 10;
 
 export function getTierValiditySar(
   tier: BookingTier,
