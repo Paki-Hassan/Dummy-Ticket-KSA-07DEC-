@@ -32,6 +32,8 @@ import {
   type ValidationErrors,
 } from '@/lib/booking';
 import { AirportPicker } from './AirportPicker';
+import { AirlineLogo } from './AirlineLogo';
+import { FlightOfferList } from './FlightOfferList';
 import {
   PassengerSelector,
   formatPassengerSummary,
@@ -543,69 +545,25 @@ export function BookingOrderFlow({
             )}
 
             {liveFlights.length > 0 && (
-              <div className="space-y-2 max-h-[290px] overflow-y-auto pr-1">
-                {liveFlights.map((offer) => {
-                  const isSelected = offer.id === selectedOfferId;
-                  const firstSeg = offer.segments[0];
-                  const lastOutbound = offer.segments.find((s) => s.destinationIata === destination.toUpperCase()) ?? firstSeg;
-                  return (
-                    <button
-                      key={offer.id}
-                      type="button"
-                      onClick={() => setSelectedOfferId(offer.id)}
-                      className={`w-full text-left rounded-2xl border p-3.5 transition-colors ${
-                        isSelected
-                          ? 'bg-[#EAFBF8] border-[#0F766E] ring-1 ring-[#0F766E]'
-                          : 'bg-white hover:bg-[#F8FEFD] border-[#DCEEEB]'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="px-2 py-0.5 rounded-md bg-[#1D2766] text-white font-mono text-[11px] font-bold">
-                            {offer.airlineCode}
-                          </span>
-                          <span className="font-display font-bold text-xs sm:text-sm text-[#1D2766] truncate">
-                            {offer.airlineName}
-                          </span>
-                          <span className="font-mono text-[11px] text-[#4A5578]">
-                            {offer.segments.map((s) => s.flightNumber).join(' / ')}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-[11px] tabular-nums">
-                          <span className="font-semibold text-[#0F766E]">
-                            {offer.stops === 0 ? 'Non-stop' : `${offer.stops} stop${offer.stops > 1 ? 's' : ''}`}
-                          </span>
-                          {offer.totalDuration !== '—' && (
-                            <span className="text-[#4A5578]">· {offer.totalDuration}</span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#3D496B] tabular-nums">
-                        <span>
-                          {firstSeg.originIata} <strong>{firstSeg.departureTime}</strong> → {lastOutbound.destinationIata}{' '}
-                          <strong>{lastOutbound.arrivalTime}</strong> · {firstSeg.departureDate}
-                        </span>
-                        <span className="text-[11px] font-semibold text-[#0F766E]">
-                          {isSelected ? 'Selected' : 'Select flight'}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <FlightOfferList
+                offers={liveFlights}
+                selectedOfferId={selectedOfferId}
+                onSelect={setSelectedOfferId}
+                destination={destination}
+              />
             )}
           </div>
 
           {/* Matched Flight Itinerary Preview */}
           {previewFlight && (
-            <div className="rounded-2xl bg-[#F8FEFD] border border-[#DCEEEB] p-4 space-y-2">
+            <div className="rounded-2xl bg-[#F8FEFD] border border-[#DCEEEB] p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-[#0F766E] flex items-center gap-1.5">
                   <Plane className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>
                     {previewFlight.isLive
-                      ? 'Selected live airline itinerary (Gojinko)'
-                      : `Auto-matched verifiable GDS itinerary (${previewFlight.gdsSystem})`}
+                      ? 'Selected live airline itinerary'
+                      : 'Auto-selected verifiable GDS itinerary'}
                   </span>
                 </p>
                 {previewFlight.isLive && (
@@ -618,14 +576,17 @@ export function BookingOrderFlow({
                   </button>
                 )}
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {previewFlight.segments.map((seg, i) => (
                   <div
                     key={i}
                     className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#1D2766] tabular-nums"
                   >
-                    <span className="font-semibold">
-                      <span className="font-mono">{seg.flightNumber}</span> · {seg.airlineName}
+                    <span className="inline-flex items-center gap-2 font-semibold">
+                      <AirlineLogo code={seg.airlineCode} name={seg.airlineName} size="sm" />
+                      <span>
+                        <span className="font-mono">{seg.flightNumber}</span> · {seg.airlineName}
+                      </span>
                     </span>
                     <span className="text-[#4A5578]">
                       {seg.originIata} ({seg.departureTime}) → {seg.destinationIata} ({seg.arrivalTime}) · {seg.departureDate}
