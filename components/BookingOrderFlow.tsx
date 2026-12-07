@@ -1,0 +1,741 @@
+'use client';
+
+import { useState, useMemo, type FormEvent } from 'react';
+import {
+  ArrowLeftRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Plane,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
+import {
+  buildFlightSegments,
+  calculateBookingPrice,
+  validateBookingInput,
+  type BookingInput,
+  type DeliveryMode,
+  type PassengerTitle,
+  type ReservationRecord,
+  type TripType,
+  type ValidationErrors,
+} from '@/lib/booking';
+import { AirportPicker } from './AirportPicker';
+import { ReservationTicketCard } from './ReservationTicketCard';
+
+interface BookingOrderFlowProps {
+  initialOrigin?: string;
+  initialDestination?: string;
+  initialTripType?: TripType;
+  initialExtended?: boolean;
+}
+
+function addDaysIso(days: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export function BookingOrderFlow({
+  initialOrigin = 'RUH',
+  initialDestination = 'LHR',
+  initialTripType = 'one-way',
+  initialExtended = false,
+}: BookingOrderFlowProps) {
+  const [tripType, setTripType] = useState<TripType>(initialTripType);
+  const [origin, setOrigin] = useState(initialOrigin);
+  const [destination, setDestination] = useState(initialDestination);
+  const [departureDate, setDepartureDate] = useState(() => addDaysIso(14));
+  const [returnDate, setReturnDate] = useState(() => addDaysIso(24));
+
+  const [passengerTitle, setPassengerTitle] = useState<PassengerTitle>('Mr');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('instant');
+  const [scheduledDate, setScheduledDate] = useState(() => addDaysIso(3));
+  const [flexibleCorrection, setFlexibleCorrection] = useState(false);
+  const [extendedValidity, setExtendedValidity] = useState(initialExtended);
+  const [currency, setCurrency] = useState<'USD' | 'SAR'>('USD');
+
+  const [errors, setErrors] = useState<ValidationErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [confirmed, setConfirmed] = useState<ReservationRecord | null>(null);
+
+  const currentInput: BookingInput = useMemo(
+    () => ({
+      tripType,
+      origin,
+      destination,
+      departureDate,
+      returnDate: tripType === 'round-trip' ? returnDate : undefined,
+      passengerTitle,
+      firstName,
+      lastName,
+      email,
+      phone,
+      deliveryMode,
+      scheduledDate: deliveryMode === 'scheduled' ? scheduledDate : undefined,
+      flexibleCorrection,
+      extendedValidity,
+    }),
+    [
+      tripType,
+      origin,
+      destination,
+      departureDate,
+      returnDate,
+      passengerTitle,
+      firstName,
+      lastName,
+      email,
+      phone,
+      deliveryMode,
+      scheduledDate,
+      flexibleCorrection,
+      extendedValidity,
+    ]
+  );
+
+  const pricing = useMemo(() => calculateBookingPrice(currentInput), [currentInput]);
+
+  const previewFlight = useMemo(() => {
+    if (!origin || !destination || origin === destination) return null;
+    return buildFlightSegments(currentInput);
+  }, [currentInput, origin, destination]);
+
+  const handleSwapAirports = () => {
+    const prevOrigin = origin;
+    setOrigin(destination);
+    setDestination(prevOrigin);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitError('');
+
+    const validation = validateBookingInput(currentInput);
+    setErrors(validation);
+    if (Object.keys(validation).length > 0) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/reservations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(currentInput),
+      });
+
+      const data = (await res.json()) as {
+        reservation?: ReservationRecord;
+        error?: string;
+        errors?: ValidationErrors;
+      };
+
+      if (!res.ok || !data.reservation) {
+        if (data.errors) setErrors(data.errors);
+        setSubmitError(data.error ?? 'Could not create reservation. Please check your details.');
+        setSubmitting(false);
+        return;
+      }
+
+      // Persist in localStorage so /verify always finds bookings made in this browser session
+      try {
+        const existingRaw = localStorage.getItem('dtk_reservations');
+        const existing = existingRaw ? (JSON.parse(existingRaw) as ReservationRecord[]) : [];
+        localStorage.setItem(
+          'dtk_reservations',
+          JSON.stringify([data.reservation, ...existing].slice(0, 20))
+        );
+      } catch {
+        // Ignore storage errors
+      }
+
+      setConfirmed(data.reservation);
+      setSubmitting(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      setSubmitError('Network error while creating reservation. Please try again.');
+      setSubmitting(false);
+    }
+  };
+
+  if (confirmed) {
+    return (
+      <div className="space-y-8">
+        <div className="bg-[#EEFBF0] rounded-3xl border border-[#BBE5C0] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-white border border-[#BBE5C0] flex items-center justify-center text-[#0F766E] shrink-0">
+              <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#1D2766]">
+                Reservation Confirmed — PNR {confirmed.pnr}
+              </h2>
+              <p className="text-sm text-[#3D496B]">
+                Your verifiable flight itinerary has been generated and dispatched to{' '}
+                <strong className="text-[#1D2766]">{confirmed.email}</strong>.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmed(null);
+              setFirstName('');
+              setLastName('');
+              setEmail('');
+            }}
+            className="no-print px-5 py-2.5 rounded-full bg-white hover:bg-[#F7FEFC] border border-[#BBE5C0] text-xs font-display font-bold text-[#1D2766] transition-colors whitespace-nowrap self-start sm:self-center"
+          >
+            Book Another Ticket
+          </button>
+        </div>
+
+        <ReservationTicketCard reservation={confirmed} />
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Left Column: Booking Steps */}
+      <div className="lg:col-span-8 space-y-6">
+        {/* Step 1: Route & Dates */}
+        <section className="bg-white rounded-3xl border border-[#CBE7E2] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EBF7F5] pb-4">
+            <div className="flex items-center gap-3">
+              <span className="w-8 h-8 rounded-full bg-[#EAFBF8] border border-[#B8E3DC] font-mono font-bold text-sm flex items-center justify-center text-[#1D2766]">
+                01
+              </span>
+              <h2 className="font-display font-bold text-xl text-[#1D2766]">
+                Flight Route &amp; Dates
+              </h2>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Trip Type"
+              className="flex items-center gap-1 p-1 bg-[#EAFBF8] border border-[#CBE7E2] rounded-xl"
+            >
+              {(['one-way', 'round-trip'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setTripType(mode)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-display font-bold transition-colors whitespace-nowrap ${
+                    tripType === mode
+                      ? 'bg-[#1D2766] text-white'
+                      : 'text-[#1D2766] hover:bg-[#D5F7F1]'
+                  }`}
+                >
+                  {mode === 'one-way' ? 'One-Way' : 'Round-Trip'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-end">
+            <div className="md:col-span-5">
+              <AirportPicker
+                id="origin-airport"
+                label="From"
+                value={origin}
+                onChange={setOrigin}
+                error={errors.origin}
+              />
+            </div>
+
+            <div className="md:col-span-1 flex justify-center pb-1">
+              <button
+                type="button"
+                onClick={handleSwapAirports}
+                aria-label="Swap departure and arrival airports"
+                className="w-11 h-11 rounded-full bg-[#EAFBF8] hover:bg-[#D5F7F1] border border-[#B8E3DC] flex items-center justify-center text-[#1D2766] transition-colors"
+              >
+                <ArrowLeftRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="md:col-span-5">
+              <AirportPicker
+                id="destination-airport"
+                label="To"
+                value={destination}
+                onChange={setDestination}
+                error={errors.destination}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="departure-date"
+                className="block text-sm font-display font-bold text-[#1D2766]"
+              >
+                Departure Date
+              </label>
+              <div className="relative">
+                <Calendar
+                  className="w-4 h-4 text-[#4A5578] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  id="departure-date"
+                  type="date"
+                  value={departureDate}
+                  onChange={(e) => setDepartureDate(e.target.value)}
+                  className={`w-full pl-10 pr-4 py-3.5 rounded-2xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
+                    errors.departureDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
+                  }`}
+                />
+              </div>
+              {errors.departureDate && (
+                <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                  {errors.departureDate}
+                </p>
+              )}
+            </div>
+
+            {tripType === 'round-trip' && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="return-date"
+                  className="block text-sm font-display font-bold text-[#1D2766]"
+                >
+                  Return Date
+                </label>
+                <div className="relative">
+                  <Calendar
+                    className="w-4 h-4 text-[#4A5578] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="return-date"
+                    type="date"
+                    value={returnDate}
+                    onChange={(e) => setReturnDate(e.target.value)}
+                    className={`w-full pl-10 pr-4 py-3.5 rounded-2xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
+                      errors.returnDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
+                    }`}
+                  />
+                </div>
+                {errors.returnDate && (
+                  <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                    {errors.returnDate}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Matched Flight Itinerary Preview */}
+          {previewFlight && (
+            <div className="rounded-2xl bg-[#F8FEFD] border border-[#DCEEEB] p-4 space-y-2">
+              <p className="text-xs font-semibold text-[#0F766E] flex items-center gap-1.5">
+                <Plane className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Auto-matched verifiable GDS itinerary ({previewFlight.gdsSystem})</span>
+              </p>
+              <div className="space-y-1.5">
+                {previewFlight.segments.map((seg, i) => (
+                  <div
+                    key={i}
+                    className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#1D2766] tabular-nums"
+                  >
+                    <span className="font-semibold">
+                      <span className="font-mono">{seg.flightNumber}</span> · {seg.airlineName}
+                    </span>
+                    <span className="text-[#4A5578]">
+                      {seg.originIata} ({seg.departureTime}) → {seg.destinationIata} ({seg.arrivalTime}) · {seg.departureDate}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Step 2: Passenger Details */}
+        <section className="bg-white rounded-3xl border border-[#CBE7E2] p-6 sm:p-8 space-y-6">
+          <div className="flex items-center gap-3 border-b border-[#EBF7F5] pb-4">
+            <span className="w-8 h-8 rounded-full bg-[#EAFBF8] border border-[#B8E3DC] font-mono font-bold text-sm flex items-center justify-center text-[#1D2766]">
+              02
+            </span>
+            <h2 className="font-display font-bold text-xl text-[#1D2766]">
+              Passenger Details
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div className="sm:col-span-3 space-y-1.5">
+              <label
+                htmlFor="passenger-title"
+                className="block text-sm font-display font-bold text-[#1D2766]"
+              >
+                Title
+              </label>
+              <select
+                id="passenger-title"
+                value={passengerTitle}
+                onChange={(e) => setPassengerTitle(e.target.value as PassengerTitle)}
+                className="w-full px-3.5 py-3.5 rounded-2xl bg-white border border-[#B8E3DC] text-sm text-[#1D2766] focus:outline-2 focus:outline-[#1D2766]"
+              >
+                <option value="Mr">Mr</option>
+                <option value="Ms">Ms</option>
+                <option value="Mrs">Mrs</option>
+              </select>
+            </div>
+
+            <div className="sm:col-span-4 space-y-1.5">
+              <label
+                htmlFor="first-name"
+                className="block text-sm font-display font-bold text-[#1D2766]"
+              >
+                First Name (Passport)
+              </label>
+              <input
+                id="first-name"
+                type="text"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                placeholder="e.g. Tariq"
+                className={`w-full px-4 py-3.5 rounded-2xl bg-white border text-sm text-[#1D2766] placeholder:text-[#6B7699] focus:outline-2 focus:outline-[#1D2766] ${
+                  errors.firstName ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
+                }`}
+              />
+              {errors.firstName && (
+                <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                  {errors.firstName}
+                </p>
+              )}
+            </div>
+
+            <div className="sm:col-span-5 space-y-1.5">
+              <label
+                htmlFor="last-name"
+                className="block text-sm font-display font-bold text-[#1D2766]"
+              >
+                Last Name (Passport)
+              </label>
+              <input
+                id="last-name"
+                type="text"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                placeholder="e.g. Almansoor"
+                className={`w-full px-4 py-3.5 rounded-2xl bg-white border text-sm text-[#1D2766] placeholder:text-[#6B7699] focus:outline-2 focus:outline-[#1D2766] ${
+                  errors.lastName ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
+                }`}
+              />
+              {errors.lastName && (
+                <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                  {errors.lastName}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="passenger-email"
+                className="block text-sm font-display font-bold text-[#1D2766]"
+              >
+                Delivery Email Address
+              </label>
+              <input
+                id="passenger-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className={`w-full px-4 py-3.5 rounded-2xl bg-white border text-sm text-[#1D2766] placeholder:text-[#6B7699] focus:outline-2 focus:outline-[#1D2766] ${
+                  errors.email ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
+                }`}
+              />
+              {errors.email && (
+                <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                  {errors.email}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="passenger-phone"
+                className="block text-sm font-display font-bold text-[#1D2766]"
+              >
+                WhatsApp / Phone <span className="font-normal text-[#4A5578]">(Optional)</span>
+              </label>
+              <input
+                id="passenger-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+966 5X XXX XXXX"
+                className="w-full px-4 py-3.5 rounded-2xl bg-white border border-[#B8E3DC] text-sm text-[#1D2766] placeholder:text-[#6B7699] focus:outline-2 focus:outline-[#1D2766]"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Step 3: Delivery & Flexibility Options */}
+        <section className="bg-white rounded-3xl border border-[#CBE7E2] p-6 sm:p-8 space-y-6">
+          <div className="flex items-center gap-3 border-b border-[#EBF7F5] pb-4">
+            <span className="w-8 h-8 rounded-full bg-[#EAFBF8] border border-[#B8E3DC] font-mono font-bold text-sm flex items-center justify-center text-[#1D2766]">
+              03
+            </span>
+            <h2 className="font-display font-bold text-xl text-[#1D2766]">
+              Delivery &amp; Validity Options
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => setDeliveryMode('instant')}
+              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 ${
+                deliveryMode === 'instant'
+                  ? 'bg-[#EAFBF8] border-[#1D2766]'
+                  : 'bg-white border-[#CBE7E2] hover:bg-[#F8FEFD]'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-display font-bold text-sm text-[#1D2766]">
+                  Receive Now (Instant)
+                </span>
+                <span className="font-mono text-xs font-bold text-[#0F766E]">Included</span>
+              </div>
+              <p className="text-xs text-[#4A5578]">
+                Generated and delivered within 2 minutes. Active immediately.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDeliveryMode('scheduled')}
+              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 ${
+                deliveryMode === 'scheduled'
+                  ? 'bg-[#EAFBF8] border-[#1D2766]'
+                  : 'bg-white border-[#CBE7E2] hover:bg-[#F8FEFD]'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-display font-bold text-sm text-[#1D2766]">
+                  Buy Now, Receive Later
+                </span>
+                <span className="font-mono text-xs font-bold text-[#1D2766]">+$3</span>
+              </div>
+              <p className="text-xs text-[#4A5578]">
+                Schedule ticket activation on the exact morning of your visa appointment.
+              </p>
+            </button>
+          </div>
+
+          {deliveryMode === 'scheduled' && (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="scheduled-date"
+                className="block text-sm font-display font-bold text-[#1D2766]"
+              >
+                Scheduled Delivery Date
+              </label>
+              <input
+                id="scheduled-date"
+                type="date"
+                value={scheduledDate}
+                onChange={(e) => setScheduledDate(e.target.value)}
+                className={`w-full sm:w-72 px-4 py-3 rounded-2xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
+                  errors.scheduledDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
+                }`}
+              />
+              {errors.scheduledDate && (
+                <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                  {errors.scheduledDate}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-3 pt-2">
+            <label className="flex items-start justify-between gap-4 p-4 rounded-2xl border border-[#CBE7E2] hover:bg-[#F8FEFD] cursor-pointer transition-colors">
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={extendedValidity}
+                  onChange={(e) => setExtendedValidity(e.target.checked)}
+                  className="mt-1 w-4 h-4 accent-[#1D2766]"
+                />
+                <div>
+                  <p className="font-display font-bold text-sm text-[#1D2766]">
+                    Extended 14-Day Validity (Recommended for Visa Applications)
+                  </p>
+                  <p className="text-xs text-[#4A5578]">
+                    Keeps your GDS PNR active for 14 full days instead of the standard 48 hours.
+                  </p>
+                </div>
+              </div>
+              <span className="font-mono text-sm font-bold text-[#1D2766] shrink-0 tabular-nums">
+                +$6
+              </span>
+            </label>
+
+            <label className="flex items-start justify-between gap-4 p-4 rounded-2xl border border-[#CBE7E2] hover:bg-[#F8FEFD] cursor-pointer transition-colors">
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={flexibleCorrection}
+                  onChange={(e) => setFlexibleCorrection(e.target.checked)}
+                  className="mt-1 w-4 h-4 accent-[#1D2766]"
+                />
+                <div>
+                  <p className="font-display font-bold text-sm text-[#1D2766]">
+                    Flexible Reservation Protection
+                  </p>
+                  <p className="text-xs text-[#4A5578]">
+                    Includes 1 free correction to passenger name, travel date, or destination within validity.
+                  </p>
+                </div>
+              </div>
+              <span className="font-mono text-sm font-bold text-[#1D2766] shrink-0 tabular-nums">
+                +$4
+              </span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      {/* Right Column: Sticky Order Summary */}
+      <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-[#EAFBF8] rounded-3xl border border-[#9FE4D9] p-6 sm:p-7 space-y-6">
+        <div className="flex items-center justify-between gap-2 border-b border-[#B8E3DC] pb-4">
+          <h2 className="font-display font-bold text-lg text-[#1D2766]">Order Summary</h2>
+          <div
+            role="group"
+            aria-label="Currency toggle"
+            className="flex items-center gap-1 p-0.5 bg-white border border-[#B8E3DC] rounded-lg"
+          >
+            {(['USD', 'SAR'] as const).map((curr) => (
+              <button
+                key={curr}
+                type="button"
+                onClick={() => setCurrency(curr)}
+                className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold transition-colors ${
+                  currency === curr
+                    ? 'bg-[#1D2766] text-white'
+                    : 'text-[#1D2766] hover:bg-[#EAFBF8]'
+                }`}
+              >
+                {curr}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-[#CBE7E2] p-4 space-y-2.5 text-sm">
+          <div className="flex items-center justify-between font-display font-bold text-[#1D2766]">
+            <span className="font-mono">
+              {origin || '---'} → {destination || '---'}
+            </span>
+            <span className="text-xs font-medium text-[#4A5578]">
+              {tripType === 'round-trip' ? 'Round-Trip' : 'One-Way'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-[#4A5578] tabular-nums">
+            <User className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              {firstName || lastName
+                ? `${passengerTitle}. ${firstName} ${lastName}`.trim()
+                : '1 Adult Passenger'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-[#4A5578] tabular-nums">
+            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Valid for {pricing.validityHours === 336 ? '14 days (336h)' : '48 hours'}</span>
+          </div>
+        </div>
+
+        <div className="space-y-2.5 text-sm tabular-nums">
+          <div className="flex items-center justify-between text-[#3D496B]">
+            <span>Flight Reservation Hold</span>
+            <span className="font-mono font-semibold text-[#1D2766]">
+              {currency === 'USD' ? `$${pricing.baseUsd}.00` : `${pricing.baseUsd * 3.75} SAR`}
+            </span>
+          </div>
+          {pricing.scheduledUsd > 0 && (
+            <div className="flex items-center justify-between text-[#3D496B]">
+              <span>Scheduled Delivery</span>
+              <span className="font-mono font-semibold text-[#1D2766]">
+                {currency === 'USD' ? `$${pricing.scheduledUsd}.00` : `${Math.round(pricing.scheduledUsd * 3.75)} SAR`}
+              </span>
+            </div>
+          )}
+          {pricing.extendedUsd > 0 && (
+            <div className="flex items-center justify-between text-[#3D496B]">
+              <span>14-Day Extended Validity</span>
+              <span className="font-mono font-semibold text-[#1D2766]">
+                {currency === 'USD' ? `$${pricing.extendedUsd}.00` : `${Math.round(pricing.extendedUsd * 3.75)} SAR`}
+              </span>
+            </div>
+          )}
+          {pricing.flexibleUsd > 0 && (
+            <div className="flex items-center justify-between text-[#3D496B]">
+              <span>Flexible Correction</span>
+              <span className="font-mono font-semibold text-[#1D2766]">
+                {currency === 'USD' ? `$${pricing.flexibleUsd}.00` : `${Math.round(pricing.flexibleUsd * 3.75)} SAR`}
+              </span>
+            </div>
+          )}
+
+          <div className="pt-3 border-t border-[#B8E3DC] flex items-baseline justify-between">
+            <span className="font-display font-bold text-base text-[#1D2766]">Total</span>
+            <div className="text-right">
+              <p className="font-mono font-extrabold text-2xl text-[#1D2766]">
+                {currency === 'USD' ? `$${pricing.totalUsd} USD` : `${pricing.totalSar} SAR`}
+              </p>
+              <p className="text-xs text-[#4A5578]">
+                {currency === 'USD' ? `≈ ${pricing.totalSar} SAR` : `≈ $${pricing.totalUsd} USD`}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {submitError && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]"
+          >
+            {submitError}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="btn-sparkling-gold w-full py-4 px-6 rounded-full disabled:opacity-60 font-display font-extrabold text-base flex items-center justify-center gap-2"
+        >
+          <CreditCard className="w-4 h-4" aria-hidden="true" />
+          <span>{submitting ? 'Issuing Reservation...' : 'Complete Reservation'}</span>
+        </button>
+
+        <div className="space-y-2 text-xs text-[#3D496B]">
+          <p className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#0F766E] shrink-0" aria-hidden="true" />
+            <span>Verifiable airline PNR generated instantly</span>
+          </p>
+          <p className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-[#0F766E] shrink-0" aria-hidden="true" />
+            <span>Auto-cancels after validity — zero hidden fees</span>
+          </p>
+        </div>
+      </aside>
+    </form>
+  );
+}
