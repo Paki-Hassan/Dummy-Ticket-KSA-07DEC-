@@ -3,6 +3,8 @@ import { findAirport } from './airports';
 export type TripType = 'one-way' | 'round-trip';
 export type DeliveryMode = 'instant' | 'scheduled';
 export type PassengerTitle = 'Mr' | 'Ms' | 'Mrs';
+export type TicketValidityDays = 2 | 7 | 14;
+export type BookingTier = 'instant' | 'live-pnr';
 
 export interface BookingInput {
   tripType: TripType;
@@ -16,13 +18,16 @@ export interface BookingInput {
   email: string;
   phone?: string;
   deliveryMode: DeliveryMode;
+  bookingTier?: BookingTier;
   scheduledDate?: string;
   flexibleCorrection: boolean;
   extendedValidity: boolean;
+  validityDays?: TicketValidityDays;
   passengersCount?: number;
   adults?: number;
   childrenCount?: number;
   infants?: number;
+  specialRequests?: string;
   selectedSegments?: FlightSegment[];
 }
 
@@ -64,6 +69,7 @@ export interface ReservationRecord {
   scheduledDate?: string;
   flexibleCorrection: boolean;
   extendedValidity: boolean;
+  specialRequests?: string;
   totalUsd: number;
   totalSar: number;
   segments: FlightSegment[];
@@ -75,8 +81,35 @@ export const PRICING_USD = {
   ROUND_TRIP_SURCHARGE: 0,
   SCHEDULED_DELIVERY: 3,
   FLEXIBLE_CORRECTION: 4,
+  EXTENDED_VALIDITY_7_DAYS: 4,
   EXTENDED_VALIDITY_14_DAYS: 6,
 } as const;
+
+export const VALIDITY_TIERS_SAR: Record<TicketValidityDays, number> = {
+  2: 30,
+  7: 45,
+  14: 53,
+};
+
+export const BOOKING_TIER_BASE_SAR: Record<BookingTier, number> = {
+  instant: 20,
+  'live-pnr': 30,
+};
+
+export const VALIDITY_SURCHARGE_SAR: Record<TicketValidityDays, number> = {
+  2: 0,
+  7: 15,
+  14: 23,
+};
+
+export const FLEXIBLE_CORRECTION_SAR = 15;
+
+export function getTierValiditySar(
+  tier: BookingTier,
+  days: TicketValidityDays
+): number {
+  return BOOKING_TIER_BASE_SAR[tier] + VALIDITY_SURCHARGE_SAR[days];
+}
 
 export const USD_TO_SAR = 3.75;
 
@@ -95,19 +128,54 @@ export interface PriceBreakdown {
 export function calculateBookingPrice(input: {
   tripType: TripType;
   deliveryMode: DeliveryMode;
+  bookingTier?: BookingTier;
   flexibleCorrection: boolean;
   extendedValidity: boolean;
+  validityDays?: TicketValidityDays;
   passengersCount?: number;
 }): PriceBreakdown {
   const count = Math.max(1, Math.min(MAX_PASSENGERS, input.passengersCount ?? 1));
+  const resolvedDays: TicketValidityDays =
+    input.validityDays ?? (input.extendedValidity ? 14 : 2);
+  const validityHours = resolvedDays * 24;
+
+  if (input.bookingTier) {
+    const tierBaseSar = BOOKING_TIER_BASE_SAR[input.bookingTier];
+    const extendedSar = VALIDITY_SURCHARGE_SAR[resolvedDays];
+    const flexibleSar = input.flexibleCorrection ? FLEXIBLE_CORRECTION_SAR : 0;
+    const perPassengerSar = tierBaseSar + extendedSar + flexibleSar;
+    const totalSar = perPassengerSar * count;
+    const baseUsd = Number((tierBaseSar / USD_TO_SAR).toFixed(2));
+    const extendedUsd = Number((extendedSar / USD_TO_SAR).toFixed(2));
+    const flexibleUsd = input.flexibleCorrection ? PRICING_USD.FLEXIBLE_CORRECTION : 0;
+    const perPassengerUsd = Number((perPassengerSar / USD_TO_SAR).toFixed(2));
+    const totalUsd = Number((totalSar / USD_TO_SAR).toFixed(2));
+
+    return {
+      baseUsd,
+      scheduledUsd: 0,
+      flexibleUsd,
+      extendedUsd,
+      perPassengerUsd,
+      passengersCount: count,
+      totalUsd,
+      totalSar,
+      validityHours,
+    };
+  }
+
   const baseUsd = PRICING_USD.BASE_TICKET + (input.tripType === 'round-trip' ? PRICING_USD.ROUND_TRIP_SURCHARGE : 0);
   const scheduledUsd = input.deliveryMode === 'scheduled' ? PRICING_USD.SCHEDULED_DELIVERY : 0;
   const flexibleUsd = input.flexibleCorrection ? PRICING_USD.FLEXIBLE_CORRECTION : 0;
-  const extendedUsd = input.extendedValidity ? PRICING_USD.EXTENDED_VALIDITY_14_DAYS : 0;
+  const extendedUsd =
+    resolvedDays === 14
+      ? PRICING_USD.EXTENDED_VALIDITY_14_DAYS
+      : resolvedDays === 7
+        ? PRICING_USD.EXTENDED_VALIDITY_7_DAYS
+        : 0;
   const perPassengerUsd = baseUsd + scheduledUsd + flexibleUsd + extendedUsd;
   const totalUsd = perPassengerUsd * count;
   const totalSar = Math.round(totalUsd * USD_TO_SAR);
-  const validityHours = input.extendedValidity ? 336 : 48;
 
   return {
     baseUsd,
@@ -327,6 +395,7 @@ export function createReservationRecord(
     scheduledDate: input.scheduledDate,
     flexibleCorrection: input.flexibleCorrection,
     extendedValidity: input.extendedValidity,
+    specialRequests: input.specialRequests?.trim() || undefined,
     totalUsd: pricing.totalUsd,
     totalSar: pricing.totalSar,
     segments,

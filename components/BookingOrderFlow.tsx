@@ -2,12 +2,15 @@
 
 import { useState, useMemo, type FormEvent } from 'react';
 import {
+  AlertTriangle,
   ArrowLeftRight,
   Calendar,
+  CalendarClock,
   CheckCircle2,
   Clock,
   CreditCard,
   Loader2,
+  MessageSquareText,
   Plane,
   Search,
   ShieldCheck,
@@ -15,13 +18,16 @@ import {
 } from 'lucide-react';
 import type { LiveFlightOffer } from '@/lib/gojinko';
 import {
+  FLEXIBLE_CORRECTION_SAR,
   buildFlightSegments,
   calculateBookingPrice,
+  getTierValiditySar,
   validateBookingInput,
   type BookingInput,
-  type DeliveryMode,
+  type BookingTier,
   type PassengerTitle,
   type ReservationRecord,
+  type TicketValidityDays,
   type TripType,
   type ValidationErrors,
 } from '@/lib/booking';
@@ -71,10 +77,37 @@ export function BookingOrderFlow({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
 
-  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('instant');
-  const [scheduledDate, setScheduledDate] = useState(() => addDaysIso(3));
+  const [deliveryOption, setDeliveryOption] = useState<BookingTier>('instant');
   const [flexibleCorrection, setFlexibleCorrection] = useState(false);
-  const [extendedValidity, setExtendedValidity] = useState(initialExtended);
+  const [specialRequests, setSpecialRequests] = useState('');
+  const [validityDays, setValidityDays] = useState<TicketValidityDays>(
+    initialExtended ? 14 : 2
+  );
+
+  const daysUntilFlight = useMemo(() => {
+    if (!departureDate) return null;
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayMs = Date.parse(`${todayIso}T00:00:00Z`);
+    const depMs = Date.parse(`${departureDate}T00:00:00Z`);
+    if (Number.isNaN(depMs) || Number.isNaN(todayMs)) return null;
+    return Math.round((depMs - todayMs) / (24 * 60 * 60 * 1000));
+  }, [departureDate]);
+
+  const effectiveValidityDays: TicketValidityDays = useMemo(() => {
+    if (daysUntilFlight === null) return validityDays;
+    if (validityDays === 14 && daysUntilFlight < 14) {
+      return daysUntilFlight >= 7 ? 7 : 2;
+    }
+    if (validityDays === 7 && daysUntilFlight < 7) {
+      return 2;
+    }
+    return validityDays;
+  }, [validityDays, daysUntilFlight]);
+
+  const unavailableValidityTiers = useMemo(() => {
+    if (daysUntilFlight === null || daysUntilFlight < 0) return [] as TicketValidityDays[];
+    return ([7, 14] as TicketValidityDays[]).filter((d) => daysUntilFlight < d);
+  }, [daysUntilFlight]);
 
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -165,14 +198,16 @@ export function BookingOrderFlow({
       lastName,
       email,
       phone,
-      deliveryMode,
-      scheduledDate: deliveryMode === 'scheduled' ? scheduledDate : undefined,
+      deliveryMode: 'instant',
+      bookingTier: deliveryOption,
       flexibleCorrection,
-      extendedValidity,
+      extendedValidity: effectiveValidityDays === 14,
+      validityDays: effectiveValidityDays,
       passengersCount: totalPassengers,
       adults: passengerCounts.adults,
       childrenCount: passengerCounts.children,
       infants: passengerCounts.infants,
+      specialRequests: specialRequests.trim() || undefined,
       selectedSegments: selectedOffer?.segments,
     }),
     [
@@ -186,12 +221,12 @@ export function BookingOrderFlow({
       lastName,
       email,
       phone,
-      deliveryMode,
-      scheduledDate,
+      deliveryOption,
       flexibleCorrection,
-      extendedValidity,
+      effectiveValidityDays,
       totalPassengers,
       passengerCounts,
+      specialRequests,
       selectedOffer,
     ]
   );
@@ -737,96 +772,137 @@ export function BookingOrderFlow({
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div
+            role="radiogroup"
+            aria-label="Booking delivery option"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+          >
             <button
               type="button"
-              onClick={() => setDeliveryMode('instant')}
-              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 ${
-                deliveryMode === 'instant'
-                  ? 'bg-[#EAFBF8] border-[#1D2766]'
+              role="radio"
+              aria-checked={deliveryOption === 'instant'}
+              onClick={() => setDeliveryOption('instant')}
+              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 cursor-pointer ${
+                deliveryOption === 'instant'
+                  ? 'bg-[#EAFBF8] border-[#1D2766] ring-1 ring-[#1D2766]/10'
                   : 'bg-white border-[#CBE7E2] hover:bg-[#F8FEFD]'
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-display font-bold text-sm text-[#1D2766]">
-                  Receive Now (Instant)
+                  Receive Now
                 </span>
-                <span className="font-mono text-xs font-bold text-[#0F766E]">Included</span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#1D2766] tabular-nums">
+                  {deliveryOption === 'instant' && (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+                  )}
+                  20 SAR
+                </span>
               </div>
               <p className="text-xs text-[#4A5578]">
-                Generated and delivered within 2 minutes. Active immediately.
+                Delivered within a few minutes. Active immediately.
               </p>
             </button>
 
             <button
               type="button"
-              onClick={() => setDeliveryMode('scheduled')}
-              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 ${
-                deliveryMode === 'scheduled'
-                  ? 'bg-[#EAFBF8] border-[#1D2766]'
+              role="radio"
+              aria-checked={deliveryOption === 'live-pnr'}
+              onClick={() => setDeliveryOption('live-pnr')}
+              className={`p-4 rounded-2xl border text-left transition-colors space-y-1.5 cursor-pointer ${
+                deliveryOption === 'live-pnr'
+                  ? 'bg-[#EAFBF8] border-[#1D2766] ring-1 ring-[#1D2766]/10'
                   : 'bg-white border-[#CBE7E2] hover:bg-[#F8FEFD]'
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-display font-bold text-sm text-[#1D2766]">
-                  Buy Now, Receive Later
+                  Live PNR Booking
                 </span>
-                <span className="font-mono text-xs font-bold text-[#1D2766]">+11 SAR</span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#1D2766] tabular-nums">
+                  {deliveryOption === 'live-pnr' && (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+                  )}
+                  30 SAR
+                </span>
               </div>
               <p className="text-xs text-[#4A5578]">
-                Schedule ticket activation on the exact morning of your visa appointment.
+                Retrievable on the airline website. Delivered within a few minutes.
               </p>
             </button>
           </div>
 
-          {deliveryMode === 'scheduled' && (
-            <div className="space-y-1.5">
-              <label
-                htmlFor="scheduled-date"
-                className="block text-sm font-display font-bold text-[#1D2766]"
-              >
-                Scheduled Delivery Date
-              </label>
-              <input
-                id="scheduled-date"
-                type="date"
-                value={scheduledDate}
-                onChange={(e) => setScheduledDate(e.target.value)}
-                className={`w-full sm:w-72 px-4 py-3 rounded-2xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
-                  errors.scheduledDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
-                }`}
-              />
-              {errors.scheduledDate && (
-                <p role="alert" className="text-xs font-medium text-[#B91C1C]">
-                  {errors.scheduledDate}
-                </p>
-              )}
+          {/* Choose Ticket Validity segmented selector */}
+          <div className="space-y-2.5 pt-1">
+            <div className="flex items-center gap-2 text-sm font-display font-bold text-[#1D2766]">
+              <CalendarClock className="w-4 h-4 text-[#0F766E]" aria-hidden="true" />
+              <span>Choose Ticket Validity</span>
             </div>
-          )}
 
-          <div className="space-y-3 pt-2">
-            <label className="flex items-start justify-between gap-4 p-4 rounded-2xl border border-[#CBE7E2] hover:bg-[#F8FEFD] cursor-pointer transition-colors">
-              <div className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={extendedValidity}
-                  onChange={(e) => setExtendedValidity(e.target.checked)}
-                  className="mt-1 w-4 h-4 accent-[#1D2766]"
+            <div
+              role="radiogroup"
+              aria-label="Choose Ticket Validity"
+              className="grid grid-cols-1 sm:grid-cols-3 rounded-2xl border border-[#CBD5E1] overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] bg-white"
+            >
+              {([2, 7, 14] as const).map((days) => {
+                const isDisabled =
+                  daysUntilFlight !== null && daysUntilFlight >= 0 && days > 2 && daysUntilFlight < days;
+                const isSelected = effectiveValidityDays === days;
+                const priceSar = getTierValiditySar(deliveryOption, days);
+
+                return (
+                  <button
+                    key={days}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={isDisabled}
+                    onClick={() => setValidityDays(days)}
+                    className={`px-3 sm:px-3.5 py-4 flex items-center justify-between gap-1.5 text-left text-[11px] sm:text-xs transition-colors tabular-nums ${
+                      isDisabled
+                        ? 'bg-white text-[#94A3B8] cursor-not-allowed'
+                        : isSelected
+                          ? 'bg-[#B9E3E1] text-[#0F172A] font-medium'
+                          : 'bg-white text-[#1E293B] hover:bg-[#F4FBFA] cursor-pointer'
+                    }`}
+                  >
+                    <span className="leading-snug">
+                      {days} Days - SAR {priceSar.toFixed(2)} / reservation
+                    </span>
+                    {isSelected && !isDisabled && (
+                      <CheckCircle2
+                        className="w-5 h-5 text-[#0F766E] shrink-0"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {unavailableValidityTiers.length > 0 && daysUntilFlight !== null && (
+              <p className="flex items-start gap-1.5 text-xs text-[#B45309] leading-relaxed">
+                <AlertTriangle
+                  className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5"
+                  aria-hidden="true"
                 />
-                <div>
-                  <p className="font-display font-bold text-sm text-[#1D2766]">
-                    Extended 14-Day Validity (Recommended for Visa Applications)
-                  </p>
-                  <p className="text-xs text-[#4A5578]">
-                    Keeps your GDS PNR active for 14 full days instead of the standard 48 hours.
-                  </p>
-                </div>
-              </div>
-              <span className="font-mono text-sm font-bold text-[#1D2766] shrink-0 tabular-nums">
-                +23 SAR
-              </span>
-            </label>
+                <span>
+                  {daysUntilFlight === 0
+                    ? 'You fly today'
+                    : daysUntilFlight === 1
+                      ? 'You fly in 1 day'
+                      : `You fly in ${daysUntilFlight} days`}
+                  , so the{' '}
+                  {unavailableValidityTiers.length === 2
+                    ? '7 Days and 14 Days options would outlast your flight and are not available.'
+                    : `${unavailableValidityTiers[0]} Days option would outlast your flight and is not available.`}
+                </span>
+              </p>
+            )}
+          </div>
 
+          <div className="space-y-3 pt-1">
             <label className="flex items-start justify-between gap-4 p-4 rounded-2xl border border-[#CBE7E2] hover:bg-[#F8FEFD] cursor-pointer transition-colors">
               <div className="flex items-start gap-3">
                 <input
@@ -848,6 +924,29 @@ export function BookingOrderFlow({
                 +15 SAR
               </span>
             </label>
+          </div>
+
+          {/* Special Requests (Optional) */}
+          <div className="space-y-2 pt-1">
+            <label
+              htmlFor="special-requests"
+              className="flex items-center gap-2 text-sm font-display font-bold text-[#1D2766]"
+            >
+              <MessageSquareText className="w-4 h-4 text-[#0F766E]" aria-hidden="true" />
+              <span>
+                Special Requests{' '}
+                <span className="font-normal text-[#64748B]">(Optional)</span>
+              </span>
+            </label>
+            <textarea
+              id="special-requests"
+              rows={3}
+              maxLength={500}
+              value={specialRequests}
+              onChange={(e) => setSpecialRequests(e.target.value)}
+              placeholder="e.g. Preferred airline, transit city, meal or embassy notes..."
+              className="w-full px-4 py-3 rounded-2xl bg-white border border-[#CBD5E1] text-sm text-[#1D2766] placeholder:text-[#94A3B8] resize-y focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-colors"
+            />
           </div>
         </section>
       </div>
@@ -881,38 +980,31 @@ export function BookingOrderFlow({
           </div>
           <div className="flex items-center gap-2 text-xs text-[#4A5578] tabular-nums">
             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Valid for {pricing.validityHours === 336 ? '14 days (336h)' : '48 hours'}</span>
+            <span>
+              Valid for{' '}
+              {effectiveValidityDays === 14
+                ? '14 days (336h)'
+                : effectiveValidityDays === 7
+                  ? '7 days (168h)'
+                  : '2 days (48h)'}
+            </span>
           </div>
         </div>
 
         <div className="space-y-2.5 text-sm tabular-nums">
           <div className="flex items-center justify-between text-[#3D496B]">
-            <span>Flight Reservation Hold</span>
+            <span>
+              {deliveryOption === 'live-pnr' ? 'Live PNR Booking' : 'Receive Now'} ({effectiveValidityDays} Days)
+            </span>
             <span className="font-mono font-semibold text-[#1D2766]">
-              {Math.round(pricing.baseUsd * 3.75)} SAR
+              {getTierValiditySar(deliveryOption, effectiveValidityDays)} SAR
             </span>
           </div>
-          {pricing.scheduledUsd > 0 && (
-            <div className="flex items-center justify-between text-[#3D496B]">
-              <span>Scheduled Delivery</span>
-              <span className="font-mono font-semibold text-[#1D2766]">
-                {Math.round(pricing.scheduledUsd * 3.75)} SAR
-              </span>
-            </div>
-          )}
-          {pricing.extendedUsd > 0 && (
-            <div className="flex items-center justify-between text-[#3D496B]">
-              <span>14-Day Extended Validity</span>
-              <span className="font-mono font-semibold text-[#1D2766]">
-                {Math.round(pricing.extendedUsd * 3.75)} SAR
-              </span>
-            </div>
-          )}
           {pricing.flexibleUsd > 0 && (
             <div className="flex items-center justify-between text-[#3D496B]">
               <span>Flexible Correction</span>
               <span className="font-mono font-semibold text-[#1D2766]">
-                {Math.round(pricing.flexibleUsd * 3.75)} SAR
+                {FLEXIBLE_CORRECTION_SAR} SAR
               </span>
             </div>
           )}
