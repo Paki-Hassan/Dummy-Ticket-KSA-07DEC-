@@ -1,72 +1,158 @@
+import rawIataData from './iata-data.json';
+
 export interface Airport {
   iata: string;
-  name: string;
   city: string;
   country: string;
-  region: 'KSA' | 'GCC' | 'Europe' | 'Asia' | 'Americas' | 'Africa';
+  countryCode: string;
+  rank: number;
 }
 
-export const AIRPORTS: Airport[] = [
-  // Saudi Arabia (Primary KSA hubs)
-  { iata: 'RUH', name: 'King Khalid International Airport', city: 'Riyadh', country: 'Saudi Arabia', region: 'KSA' },
-  { iata: 'JED', name: 'King Abdulaziz International Airport', city: 'Jeddah', country: 'Saudi Arabia', region: 'KSA' },
-  { iata: 'DMM', name: 'King Fahd International Airport', city: 'Dammam', country: 'Saudi Arabia', region: 'KSA' },
-  { iata: 'MED', name: 'Prince Mohammad Bin Abdulaziz Airport', city: 'Madinah', country: 'Saudi Arabia', region: 'KSA' },
-  { iata: 'AHB', name: 'Abha International Airport', city: 'Abha', country: 'Saudi Arabia', region: 'KSA' },
-  { iata: 'TIF', name: 'Taif Regional Airport', city: 'Taif', country: 'Saudi Arabia', region: 'KSA' },
+type RawIataTuple = [string, string, string, number];
 
-  // GCC & Middle East
-  { iata: 'DXB', name: 'Dubai International Airport', city: 'Dubai', country: 'UAE', region: 'GCC' },
-  { iata: 'AUH', name: 'Zayed International Airport', city: 'Abu Dhabi', country: 'UAE', region: 'GCC' },
-  { iata: 'DOH', name: 'Hamad International Airport', city: 'Doha', country: 'Qatar', region: 'GCC' },
-  { iata: 'BAH', name: 'Bahrain International Airport', city: 'Manama', country: 'Bahrain', region: 'GCC' },
-  { iata: 'KWI', name: 'Kuwait International Airport', city: 'Kuwait City', country: 'Kuwait', region: 'GCC' },
-  { iata: 'MCT', name: 'Muscat International Airport', city: 'Muscat', country: 'Oman', region: 'GCC' },
-  { iata: 'AMM', name: 'Queen Alia International Airport', city: 'Amman', country: 'Jordan', region: 'GCC' },
+const SPECIAL_COUNTRY_NAMES: Record<string, string> = {
+  XK: 'Kosovo',
+  AN: 'Netherlands Antilles',
+  UK: 'United Kingdom',
+  TW: 'Taiwan',
+  PS: 'Palestine',
+  HK: 'Hong Kong',
+  MO: 'Macau',
+  AE: 'United Arab Emirates',
+  US: 'United States',
+  GB: 'United Kingdom',
+  KR: 'South Korea',
+  KP: 'North Korea',
+  TR: 'Turkey',
+  CZ: 'Czech Republic',
+  RU: 'Russia',
+  VN: 'Vietnam',
+};
 
-  // Europe & Schengen
-  { iata: 'LHR', name: 'London Heathrow Airport', city: 'London', country: 'United Kingdom', region: 'Europe' },
-  { iata: 'CDG', name: 'Charles de Gaulle Airport', city: 'Paris', country: 'France', region: 'Europe' },
-  { iata: 'AMS', name: 'Amsterdam Airport Schiphol', city: 'Amsterdam', country: 'Netherlands', region: 'Europe' },
-  { iata: 'FRA', name: 'Frankfurt Airport', city: 'Frankfurt', country: 'Germany', region: 'Europe' },
-  { iata: 'MAD', name: 'Adolfo Suárez Madrid-Barajas', city: 'Madrid', country: 'Spain', region: 'Europe' },
-  { iata: 'BCN', name: 'Barcelona-El Prat Airport', city: 'Barcelona', country: 'Spain', region: 'Europe' },
-  { iata: 'FCO', name: 'Leonardo da Vinci-Fiumicino', city: 'Rome', country: 'Italy', region: 'Europe' },
-  { iata: 'IST', name: 'Istanbul Airport', city: 'Istanbul', country: 'Turkey', region: 'Europe' },
-  { iata: 'ZRH', name: 'Zurich Airport', city: 'Zurich', country: 'Switzerland', region: 'Europe' },
-  { iata: 'VIE', name: 'Vienna International Airport', city: 'Vienna', country: 'Austria', region: 'Europe' },
+const regionDisplayNames =
+  typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+    ? new Intl.DisplayNames(['en'], { type: 'region' })
+    : null;
 
-  // Asia
-  { iata: 'BKK', name: 'Suvarnabhumi Airport', city: 'Bangkok', country: 'Thailand', region: 'Asia' },
-  { iata: 'SIN', name: 'Singapore Changi Airport', city: 'Singapore', country: 'Singapore', region: 'Asia' },
-  { iata: 'KUL', name: 'Kuala Lumpur International Airport', city: 'Kuala Lumpur', country: 'Malaysia', region: 'Asia' },
-  { iata: 'MNL', name: 'Ninoy Aquino International Airport', city: 'Manila', country: 'Philippines', region: 'Asia' },
-  { iata: 'DEL', name: 'Indira Gandhi International Airport', city: 'New Delhi', country: 'India', region: 'Asia' },
-  { iata: 'BOM', name: 'Chhatrapati Shivaji Maharaj', city: 'Mumbai', country: 'India', region: 'Asia' },
-  { iata: 'CGK', name: 'Soekarno-Hatta International', city: 'Jakarta', country: 'Indonesia', region: 'Asia' },
-  { iata: 'ISB', name: 'Islamabad International Airport', city: 'Islamabad', country: 'Pakistan', region: 'Asia' },
-  { iata: 'NRT', name: 'Narita International Airport', city: 'Tokyo', country: 'Japan', region: 'Asia' },
+const countryNameCache = new Map<string, string>();
 
-  // Africa & Americas
-  { iata: 'CAI', name: 'Cairo International Airport', city: 'Cairo', country: 'Egypt', region: 'Africa' },
-  { iata: 'CMN', name: 'Mohammed V International Airport', city: 'Casablanca', country: 'Morocco', region: 'Africa' },
-  { iata: 'JFK', name: 'John F. Kennedy International', city: 'New York', country: 'United States', region: 'Americas' },
-  { iata: 'LAX', name: 'Los Angeles International Airport', city: 'Los Angeles', country: 'United States', region: 'Americas' },
-  { iata: 'YYZ', name: 'Toronto Pearson International', city: 'Toronto', country: 'Canada', region: 'Americas' },
+export function getCountryName(countryCode: string): string {
+  const cc = countryCode.toUpperCase();
+  const cached = countryNameCache.get(cc);
+  if (cached) return cached;
+
+  let resolved = SPECIAL_COUNTRY_NAMES[cc];
+  if (!resolved && regionDisplayNames) {
+    try {
+      resolved = regionDisplayNames.of(cc) || cc;
+    } catch {
+      resolved = cc;
+    }
+  }
+  const finalName = resolved || cc;
+  countryNameCache.set(cc, finalName);
+  return finalName;
+}
+
+export const AIRPORTS: Airport[] = (rawIataData as RawIataTuple[]).map(
+  ([iata, city, countryCode, rank]) => ({
+    iata,
+    city,
+    countryCode,
+    country: getCountryName(countryCode),
+    rank,
+  })
+);
+
+const AIRPORT_BY_IATA = new Map<string, Airport>();
+for (const airport of AIRPORTS) {
+  AIRPORT_BY_IATA.set(airport.iata, airport);
+}
+
+// Curated default suggestions shown before the user types
+const DEFAULT_SUGGESTION_CODES = [
+  'JED',
+  'RUH',
+  'DMM',
+  'MED',
+  'DXB',
+  'AUH',
+  'DOH',
+  'LHR',
+  'CDG',
+  'IST',
+  'CAI',
+  'JFK',
+  'FRA',
+  'AMS',
+  'BKK',
+  'SIN',
+  'KUL',
+  'DEL',
+  'BOM',
+  'ISB',
+  'LHE',
+  'KHI',
+  'MNL',
+  'YYZ',
 ];
 
+const DEFAULT_AIRPORTS: Airport[] = DEFAULT_SUGGESTION_CODES.map((code) =>
+  AIRPORT_BY_IATA.get(code)
+).filter((a): a is Airport => Boolean(a));
+
 export function findAirport(iata: string): Airport | undefined {
-  return AIRPORTS.find((a) => a.iata.toUpperCase() === iata.toUpperCase());
+  if (!iata) return undefined;
+  return AIRPORT_BY_IATA.get(iata.trim().toUpperCase());
 }
 
-export function searchAirports(query: string): Airport[] {
+export function searchAirports(query: string, limit = 25): Airport[] {
   const q = query.trim().toLowerCase();
-  if (!q) return AIRPORTS;
-  return AIRPORTS.filter(
-    (a) =>
-      a.iata.toLowerCase().includes(q) ||
-      a.city.toLowerCase().includes(q) ||
-      a.country.toLowerCase().includes(q) ||
-      a.name.toLowerCase().includes(q)
-  );
+  if (!q) return DEFAULT_AIRPORTS.slice(0, limit);
+
+  const exactIata: Airport[] = [];
+  const iataPrefix: Airport[] = [];
+  const cityPrefix: Airport[] = [];
+  const cityWordPrefix: Airport[] = [];
+  const otherMatches: Airport[] = [];
+
+  for (let i = 0; i < AIRPORTS.length; i++) {
+    const a = AIRPORTS[i];
+    const iataLower = a.iata.toLowerCase();
+    const cityLower = a.city.toLowerCase();
+    const countryLower = a.country.toLowerCase();
+
+    if (iataLower === q) {
+      exactIata.push(a);
+    } else if (iataLower.startsWith(q)) {
+      iataPrefix.push(a);
+    } else if (cityLower.startsWith(q)) {
+      cityPrefix.push(a);
+    } else if (cityLower.includes(` ${q}`)) {
+      cityWordPrefix.push(a);
+    } else if (
+      cityLower.includes(q) ||
+      countryLower.startsWith(q) ||
+      (q.length >= 2 && countryLower.includes(q)) ||
+      iataLower.includes(q)
+    ) {
+      otherMatches.push(a);
+    }
+  }
+
+  const byRank = (a: Airport, b: Airport) =>
+    a.rank - b.rank || a.city.localeCompare(b.city) || a.iata.localeCompare(b.iata);
+
+  iataPrefix.sort(byRank);
+  cityPrefix.sort(byRank);
+  cityWordPrefix.sort(byRank);
+  otherMatches.sort(byRank);
+
+  return [
+    ...exactIata,
+    ...iataPrefix,
+    ...cityPrefix,
+    ...cityWordPrefix,
+    ...otherMatches,
+  ].slice(0, limit);
 }

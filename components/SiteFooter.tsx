@@ -38,7 +38,7 @@ export function SiteFooter() {
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                KSA &amp; Global (USD / SAR)
+                KSA &amp; Global (SAR)
               </span>
             </div>
           </div>
@@ -143,7 +143,7 @@ export function SiteFooter() {
 
         <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-white/65">
           <p>Instant GDS reservations for Riyadh, Jeddah, Dammam &amp; international travelers.</p>
-          <p className="tabular-nums">Starting from 30 SAR (8 USD)</p>
+          <p className="tabular-nums">Starting from 30 SAR</p>
         </div>
       </div>
     </footer>

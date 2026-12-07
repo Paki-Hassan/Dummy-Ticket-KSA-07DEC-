@@ -30,7 +30,7 @@ export default function AffiliatePage() {
             {
               icon: Award,
               title: '30-Day Attribution',
-              desc: 'Monthly payouts in USD or SAR bank transfer once your partner balance reaches $50.',
+              desc: 'Monthly payouts via SAR bank transfer once your partner balance reaches 190 SAR.',
             },
           ].map((item) => (
             <div key={item.title} className="bg-white rounded-3xl border border-[#CBE7E2] p-6 space-y-3">

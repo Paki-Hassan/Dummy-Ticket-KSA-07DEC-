@@ -202,7 +202,7 @@ export function ReservationTicketCard({
             </svg>
             <div className="text-xs text-[#4A5578] tabular-nums">
               <p className="font-semibold text-[#1D2766]">
-                Total Paid: ${reservation.totalUsd} USD ({reservation.totalSar} SAR)
+                Total Paid: {reservation.totalSar} SAR
               </p>
               <p>Issued for {reservation.email}</p>
             </div>

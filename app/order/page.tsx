@@ -20,9 +20,6 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
     <div className="bg-gradient-to-b from-[#EAFBF8] via-white to-white py-10 sm:py-14 px-4 sm:px-6">
       <div className="max-w-[1200px] mx-auto space-y-8">
         <div className="space-y-2 max-w-2xl">
-          <p className="text-xs font-medium text-[#4A5578]">
-            dummyticketksa.com · Express GDS Reservation Checkout
-          </p>
           <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#1D2766] tracking-tight text-balance">
             Book your verifiable flight reservation
           </h1>

@@ -4,9 +4,9 @@ import { Check, Minus, X } from 'lucide-react';
 const COMPARISON_ROWS = [
   {
     feature: 'Price per trip',
-    dtk: '30 SAR (8 USD)',
-    refundable: '$750 – $1,800+ upfront',
-    fakePdf: '$5 – $10',
+    dtk: '30 SAR',
+    refundable: '2,800 – 6,750+ SAR upfront',
+    fakePdf: '19 – 38 SAR',
   },
   {
     feature: 'Verifiable PNR on airline website',

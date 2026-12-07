@@ -76,7 +76,7 @@ export function LandingPage() {
               </div>
 
               <p className="text-xs sm:text-sm text-[#4A5578] font-medium tabular-nums">
-                Booking from <strong className="text-[#1D2766]">Just 30 SAR (8 USD)</strong> - Live Airline PNR included
+                Booking from <strong className="text-[#1D2766]">Just 30 SAR</strong> - Live Airline PNR included
               </p>
             </div>
 
@@ -359,7 +359,7 @@ export function LandingPage() {
               {
                 num: '02',
                 title: 'Make the reservation',
-                desc: 'A genuine reservation with a live PNR code is booked by a registered travel agency. Pay securely in USD or SAR.',
+                desc: 'A genuine reservation with a live PNR code is booked by a registered travel agency. Pay securely in SAR.',
               },
               {
                 num: '03',
@@ -424,7 +424,7 @@ export function LandingPage() {
               },
               {
                 title: 'Spend less on tickets, more on adventure',
-                desc: 'Meet visa & immigration rules for 30 SAR (8 USD) instead of risking hundreds on non-refundable airfare.',
+                desc: 'Meet visa & immigration rules for 30 SAR instead of risking hundreds on non-refundable airfare.',
               },
               {
                 title: 'More flexible travel plans',
@@ -514,7 +514,7 @@ export function LandingPage() {
               {
                 kicker: 'Save money',
                 title: 'Cheaper than a full-priced ticket',
-                desc: 'Instead of paying hundreds for refundable or throwaway fares, meet your travel requirements starting at just 30 SAR (8 USD).',
+                desc: 'Instead of paying hundreds for refundable or throwaway fares, meet your travel requirements starting at just 30 SAR.',
                 icon: Wallet,
               },
             ].map((card) => (
@@ -594,7 +594,7 @@ export function LandingPage() {
                 Book Now
               </Link>
               <span className="text-xs font-medium text-[#3D496B] tabular-nums">
-                Booking from Just 30 SAR (8 USD) - Live Airline PNR included
+                Booking from Just 30 SAR - Live Airline PNR included
               </span>
             </div>
           </div>

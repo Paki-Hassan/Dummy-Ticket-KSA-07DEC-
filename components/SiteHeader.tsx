@@ -61,24 +61,15 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <Link
-            href="/order"
-            className="btn-sparkling-gold inline-flex items-center justify-center px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full font-display font-bold text-xs sm:text-sm tracking-tight whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D2766]"
-          >
-            Book Now
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-[#1D2766] hover:bg-[#9FE7DC] transition-colors focus-visible:outline-2 focus-visible:outline-[#1D2766] shrink-0"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-expanded={mobileOpen}
+          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-[#1D2766] hover:bg-[#9FE7DC] transition-colors focus-visible:outline-2 focus-visible:outline-[#1D2766] shrink-0"
+        >
+          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
       </div>
 
       {mobileOpen && (

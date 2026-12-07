@@ -7,10 +7,13 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Loader2,
   Plane,
+  Search,
   ShieldCheck,
   User,
 } from 'lucide-react';
+import type { LiveFlightOffer } from '@/lib/gojinko';
 import {
   buildFlightSegments,
   calculateBookingPrice,
@@ -23,6 +26,11 @@ import {
   type ValidationErrors,
 } from '@/lib/booking';
 import { AirportPicker } from './AirportPicker';
+import {
+  PassengerSelector,
+  formatPassengerSummary,
+  type PassengerCounts,
+} from './PassengerSelector';
 import { ReservationTicketCard } from './ReservationTicketCard';
 
 interface BookingOrderFlowProps {
@@ -49,6 +57,13 @@ export function BookingOrderFlow({
   const [destination, setDestination] = useState(initialDestination);
   const [departureDate, setDepartureDate] = useState(() => addDaysIso(14));
   const [returnDate, setReturnDate] = useState(() => addDaysIso(24));
+  const [passengerCounts, setPassengerCounts] = useState<PassengerCounts>({
+    adults: 1,
+    children: 0,
+    infants: 0,
+  });
+  const totalPassengers =
+    passengerCounts.adults + passengerCounts.children + passengerCounts.infants;
 
   const [passengerTitle, setPassengerTitle] = useState<PassengerTitle>('Mr');
   const [firstName, setFirstName] = useState('');
@@ -60,12 +75,83 @@ export function BookingOrderFlow({
   const [scheduledDate, setScheduledDate] = useState(() => addDaysIso(3));
   const [flexibleCorrection, setFlexibleCorrection] = useState(false);
   const [extendedValidity, setExtendedValidity] = useState(initialExtended);
-  const [currency, setCurrency] = useState<'USD' | 'SAR'>('USD');
 
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [confirmed, setConfirmed] = useState<ReservationRecord | null>(null);
+
+  const [searchingFlights, setSearchingFlights] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState('');
+  const [liveFlights, setLiveFlights] = useState<LiveFlightOffer[]>([]);
+  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
+  const [hasSearchedFlights, setHasSearchedFlights] = useState(false);
+
+  const selectedOffer = useMemo(
+    () => liveFlights.find((f) => f.id === selectedOfferId) ?? null,
+    [liveFlights, selectedOfferId]
+  );
+
+  const clearAvailabilitySelection = () => {
+    setSelectedOfferId(null);
+    setLiveFlights([]);
+    setAvailabilityError('');
+    setHasSearchedFlights(false);
+  };
+
+  const handleSearchLiveFlights = async () => {
+    setAvailabilityError('');
+    if (!origin || !destination || origin.toUpperCase() === destination.toUpperCase()) {
+      setAvailabilityError('Select two different airports before checking availability.');
+      return;
+    }
+    if (!departureDate) {
+      setAvailabilityError('Select a departure date first.');
+      return;
+    }
+    if (tripType === 'round-trip' && (!returnDate || returnDate < departureDate)) {
+      setAvailabilityError('Select a return date on or after your departure date.');
+      return;
+    }
+
+    setSearchingFlights(true);
+    setHasSearchedFlights(true);
+    try {
+      const res = await fetch('/api/flights/availability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          origin,
+          destination,
+          departureDate,
+          returnDate: tripType === 'round-trip' ? returnDate : undefined,
+          tripType,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        flights?: LiveFlightOffer[];
+        error?: string;
+      };
+
+      if (!res.ok) {
+        setLiveFlights([]);
+        setSelectedOfferId(null);
+        setAvailabilityError(data.error ?? 'Could not fetch live airline availability.');
+        return;
+      }
+
+      const offers = data.flights ?? [];
+      setLiveFlights(offers);
+      setSelectedOfferId(offers[0]?.id ?? null);
+    } catch {
+      setLiveFlights([]);
+      setSelectedOfferId(null);
+      setAvailabilityError('Network error while checking live airline availability.');
+    } finally {
+      setSearchingFlights(false);
+    }
+  };
 
   const currentInput: BookingInput = useMemo(
     () => ({
@@ -83,6 +169,11 @@ export function BookingOrderFlow({
       scheduledDate: deliveryMode === 'scheduled' ? scheduledDate : undefined,
       flexibleCorrection,
       extendedValidity,
+      passengersCount: totalPassengers,
+      adults: passengerCounts.adults,
+      childrenCount: passengerCounts.children,
+      infants: passengerCounts.infants,
+      selectedSegments: selectedOffer?.segments,
     }),
     [
       tripType,
@@ -99,6 +190,9 @@ export function BookingOrderFlow({
       scheduledDate,
       flexibleCorrection,
       extendedValidity,
+      totalPassengers,
+      passengerCounts,
+      selectedOffer,
     ]
   );
 
@@ -106,13 +200,22 @@ export function BookingOrderFlow({
 
   const previewFlight = useMemo(() => {
     if (!origin || !destination || origin === destination) return null;
-    return buildFlightSegments(currentInput);
-  }, [currentInput, origin, destination]);
+    const base = buildFlightSegments(currentInput);
+    if (selectedOffer) {
+      return {
+        segments: selectedOffer.segments,
+        gdsSystem: base.gdsSystem,
+        isLive: true,
+      };
+    }
+    return { ...base, isLive: false };
+  }, [currentInput, origin, destination, selectedOffer]);
 
   const handleSwapAirports = () => {
     const prevOrigin = origin;
     setOrigin(destination);
     setDestination(prevOrigin);
+    clearAvailabilitySelection();
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -229,7 +332,10 @@ export function BookingOrderFlow({
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => setTripType(mode)}
+                  onClick={() => {
+                    setTripType(mode);
+                    clearAvailabilitySelection();
+                  }}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-display font-bold transition-colors whitespace-nowrap ${
                     tripType === mode
                       ? 'bg-[#1D2766] text-white'
@@ -248,7 +354,10 @@ export function BookingOrderFlow({
                 id="origin-airport"
                 label="From"
                 value={origin}
-                onChange={setOrigin}
+                onChange={(val) => {
+                  setOrigin(val);
+                  clearAvailabilitySelection();
+                }}
                 error={errors.origin}
               />
             </div>
@@ -269,7 +378,10 @@ export function BookingOrderFlow({
                 id="destination-airport"
                 label="To"
                 value={destination}
-                onChange={setDestination}
+                onChange={(val) => {
+                  setDestination(val);
+                  clearAvailabilitySelection();
+                }}
                 error={errors.destination}
               />
             </div>
@@ -292,7 +404,10 @@ export function BookingOrderFlow({
                   id="departure-date"
                   type="date"
                   value={departureDate}
-                  onChange={(e) => setDepartureDate(e.target.value)}
+                  onChange={(e) => {
+                    setDepartureDate(e.target.value);
+                    clearAvailabilitySelection();
+                  }}
                   className={`w-full pl-10 pr-4 py-3.5 rounded-2xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
                     errors.departureDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
                   }`}
@@ -322,7 +437,10 @@ export function BookingOrderFlow({
                     id="return-date"
                     type="date"
                     value={returnDate}
-                    onChange={(e) => setReturnDate(e.target.value)}
+                    onChange={(e) => {
+                      setReturnDate(e.target.value);
+                      clearAvailabilitySelection();
+                    }}
                     className={`w-full pl-10 pr-4 py-3.5 rounded-2xl bg-white border text-sm text-[#1D2766] tabular-nums focus:outline-2 focus:outline-[#1D2766] ${
                       errors.returnDate ? 'border-[#DC2626]' : 'border-[#B8E3DC]'
                     }`}
@@ -337,13 +455,134 @@ export function BookingOrderFlow({
             )}
           </div>
 
+          <PassengerSelector
+            value={passengerCounts}
+            onChange={setPassengerCounts}
+            maxPassengers={9}
+          />
+
+          {/* Live Airline Availability Search (Gojinko) */}
+          <div className="space-y-3 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-display font-bold text-[#1D2766]">
+                  Live Airline Availability
+                </p>
+                <p className="text-[11px] text-[#4A5578]">
+                  Check real flights and schedules for your route to pick a specific airline &amp; flight number.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSearchLiveFlights}
+                disabled={searchingFlights}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#1D2766] hover:bg-[#141C4D] disabled:opacity-60 text-white font-display font-bold text-xs transition-colors whitespace-nowrap"
+              >
+                {searchingFlights ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    <span>Checking availability...</span>
+                  </>
+                ) : (
+                  <>
+                    <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Check Available Flights</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {availabilityError && (
+              <div
+                role="alert"
+                className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-xs font-medium text-[#991B1B]"
+              >
+                {availabilityError}
+              </div>
+            )}
+
+            {hasSearchedFlights && !searchingFlights && !availabilityError && liveFlights.length === 0 && (
+              <div className="rounded-2xl bg-[#F8FEFD] border border-[#DCEEEB] px-4 py-3 text-xs text-[#4A5578]">
+                No live flights were returned for {origin} → {destination} on {departureDate}. Try another date, or proceed with an auto-matched itinerary below.
+              </div>
+            )}
+
+            {liveFlights.length > 0 && (
+              <div className="space-y-2 max-h-[290px] overflow-y-auto pr-1">
+                {liveFlights.map((offer) => {
+                  const isSelected = offer.id === selectedOfferId;
+                  const firstSeg = offer.segments[0];
+                  const lastOutbound = offer.segments.find((s) => s.destinationIata === destination.toUpperCase()) ?? firstSeg;
+                  return (
+                    <button
+                      key={offer.id}
+                      type="button"
+                      onClick={() => setSelectedOfferId(offer.id)}
+                      className={`w-full text-left rounded-2xl border p-3.5 transition-colors ${
+                        isSelected
+                          ? 'bg-[#EAFBF8] border-[#0F766E] ring-1 ring-[#0F766E]'
+                          : 'bg-white hover:bg-[#F8FEFD] border-[#DCEEEB]'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="px-2 py-0.5 rounded-md bg-[#1D2766] text-white font-mono text-[11px] font-bold">
+                            {offer.airlineCode}
+                          </span>
+                          <span className="font-display font-bold text-xs sm:text-sm text-[#1D2766] truncate">
+                            {offer.airlineName}
+                          </span>
+                          <span className="font-mono text-[11px] text-[#4A5578]">
+                            {offer.segments.map((s) => s.flightNumber).join(' / ')}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px] tabular-nums">
+                          <span className="font-semibold text-[#0F766E]">
+                            {offer.stops === 0 ? 'Non-stop' : `${offer.stops} stop${offer.stops > 1 ? 's' : ''}`}
+                          </span>
+                          {offer.totalDuration !== '—' && (
+                            <span className="text-[#4A5578]">· {offer.totalDuration}</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#3D496B] tabular-nums">
+                        <span>
+                          {firstSeg.originIata} <strong>{firstSeg.departureTime}</strong> → {lastOutbound.destinationIata}{' '}
+                          <strong>{lastOutbound.arrivalTime}</strong> · {firstSeg.departureDate}
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#0F766E]">
+                          {isSelected ? 'Selected' : 'Select flight'}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {/* Matched Flight Itinerary Preview */}
           {previewFlight && (
             <div className="rounded-2xl bg-[#F8FEFD] border border-[#DCEEEB] p-4 space-y-2">
-              <p className="text-xs font-semibold text-[#0F766E] flex items-center gap-1.5">
-                <Plane className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Auto-matched verifiable GDS itinerary ({previewFlight.gdsSystem})</span>
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#0F766E] flex items-center gap-1.5">
+                  <Plane className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {previewFlight.isLive
+                      ? 'Selected live airline itinerary (Gojinko)'
+                      : `Auto-matched verifiable GDS itinerary (${previewFlight.gdsSystem})`}
+                  </span>
+                </p>
+                {previewFlight.isLive && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOfferId(null)}
+                    className="text-[11px] font-medium text-[#4A5578] hover:text-[#1D2766] underline"
+                  >
+                    Use auto-match instead
+                  </button>
+                )}
+              </div>
               <div className="space-y-1.5">
                 {previewFlight.segments.map((seg, i) => (
                   <div
@@ -532,7 +771,7 @@ export function BookingOrderFlow({
                 <span className="font-display font-bold text-sm text-[#1D2766]">
                   Buy Now, Receive Later
                 </span>
-                <span className="font-mono text-xs font-bold text-[#1D2766]">+$3</span>
+                <span className="font-mono text-xs font-bold text-[#1D2766]">+11 SAR</span>
               </div>
               <p className="text-xs text-[#4A5578]">
                 Schedule ticket activation on the exact morning of your visa appointment.
@@ -584,7 +823,7 @@ export function BookingOrderFlow({
                 </div>
               </div>
               <span className="font-mono text-sm font-bold text-[#1D2766] shrink-0 tabular-nums">
-                +$6
+                +23 SAR
               </span>
             </label>
 
@@ -606,7 +845,7 @@ export function BookingOrderFlow({
                 </div>
               </div>
               <span className="font-mono text-sm font-bold text-[#1D2766] shrink-0 tabular-nums">
-                +$4
+                +15 SAR
               </span>
             </label>
           </div>
@@ -617,26 +856,9 @@ export function BookingOrderFlow({
       <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-[#EAFBF8] rounded-3xl border border-[#9FE4D9] p-6 sm:p-7 space-y-6">
         <div className="flex items-center justify-between gap-2 border-b border-[#B8E3DC] pb-4">
           <h2 className="font-display font-bold text-lg text-[#1D2766]">Order Summary</h2>
-          <div
-            role="group"
-            aria-label="Currency toggle"
-            className="flex items-center gap-1 p-0.5 bg-white border border-[#B8E3DC] rounded-lg"
-          >
-            {(['USD', 'SAR'] as const).map((curr) => (
-              <button
-                key={curr}
-                type="button"
-                onClick={() => setCurrency(curr)}
-                className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold transition-colors ${
-                  currency === curr
-                    ? 'bg-[#1D2766] text-white'
-                    : 'text-[#1D2766] hover:bg-[#EAFBF8]'
-                }`}
-              >
-                {curr}
-              </button>
-            ))}
-          </div>
+          <span className="px-2.5 py-1 rounded-md bg-[#1D2766] text-white text-xs font-mono font-bold">
+            SAR
+          </span>
         </div>
 
         <div className="bg-white rounded-2xl border border-[#CBE7E2] p-4 space-y-2.5 text-sm">
@@ -652,8 +874,9 @@ export function BookingOrderFlow({
             <User className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
               {firstName || lastName
-                ? `${passengerTitle}. ${firstName} ${lastName}`.trim()
-                : '1 Adult Passenger'}
+                ? `${passengerTitle}. ${firstName} ${lastName}`.trim() +
+                  (totalPassengers > 1 ? ` · ${formatPassengerSummary(passengerCounts)}` : '')
+                : formatPassengerSummary(passengerCounts)}
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs text-[#4A5578] tabular-nums">
@@ -666,14 +889,14 @@ export function BookingOrderFlow({
           <div className="flex items-center justify-between text-[#3D496B]">
             <span>Flight Reservation Hold</span>
             <span className="font-mono font-semibold text-[#1D2766]">
-              {currency === 'USD' ? `$${pricing.baseUsd}.00` : `${pricing.baseUsd * 3.75} SAR`}
+              {Math.round(pricing.baseUsd * 3.75)} SAR
             </span>
           </div>
           {pricing.scheduledUsd > 0 && (
             <div className="flex items-center justify-between text-[#3D496B]">
               <span>Scheduled Delivery</span>
               <span className="font-mono font-semibold text-[#1D2766]">
-                {currency === 'USD' ? `$${pricing.scheduledUsd}.00` : `${Math.round(pricing.scheduledUsd * 3.75)} SAR`}
+                {Math.round(pricing.scheduledUsd * 3.75)} SAR
               </span>
             </div>
           )}
@@ -681,7 +904,7 @@ export function BookingOrderFlow({
             <div className="flex items-center justify-between text-[#3D496B]">
               <span>14-Day Extended Validity</span>
               <span className="font-mono font-semibold text-[#1D2766]">
-                {currency === 'USD' ? `$${pricing.extendedUsd}.00` : `${Math.round(pricing.extendedUsd * 3.75)} SAR`}
+                {Math.round(pricing.extendedUsd * 3.75)} SAR
               </span>
             </div>
           )}
@@ -689,7 +912,16 @@ export function BookingOrderFlow({
             <div className="flex items-center justify-between text-[#3D496B]">
               <span>Flexible Correction</span>
               <span className="font-mono font-semibold text-[#1D2766]">
-                {currency === 'USD' ? `$${pricing.flexibleUsd}.00` : `${Math.round(pricing.flexibleUsd * 3.75)} SAR`}
+                {Math.round(pricing.flexibleUsd * 3.75)} SAR
+              </span>
+            </div>
+          )}
+
+          {pricing.passengersCount > 1 && (
+            <div className="flex items-center justify-between text-[#3D496B]">
+              <span>Passengers</span>
+              <span className="font-mono font-semibold text-[#1D2766]">
+                × {pricing.passengersCount} ({formatPassengerSummary(passengerCounts)})
               </span>
             </div>
           )}
@@ -698,11 +930,9 @@ export function BookingOrderFlow({
             <span className="font-display font-bold text-base text-[#1D2766]">Total</span>
             <div className="text-right">
               <p className="font-mono font-extrabold text-2xl text-[#1D2766]">
-                {currency === 'USD' ? `$${pricing.totalUsd} USD` : `${pricing.totalSar} SAR`}
+                {pricing.totalSar} SAR
               </p>
-              <p className="text-xs text-[#4A5578]">
-                {currency === 'USD' ? `≈ ${pricing.totalSar} SAR` : `≈ $${pricing.totalUsd} USD`}
-              </p>
+              <p className="text-xs text-[#4A5578]">Saudi Riyals (VAT incl.)</p>
             </div>
           </div>
         </div>

@@ -20,7 +20,13 @@ export interface BookingInput {
   flexibleCorrection: boolean;
   extendedValidity: boolean;
   passengersCount?: number;
+  adults?: number;
+  childrenCount?: number;
+  infants?: number;
+  selectedSegments?: FlightSegment[];
 }
+
+export const MAX_PASSENGERS = 9;
 
 export interface FlightSegment {
   airlineName: string;
@@ -93,7 +99,7 @@ export function calculateBookingPrice(input: {
   extendedValidity: boolean;
   passengersCount?: number;
 }): PriceBreakdown {
-  const count = Math.max(1, Math.min(6, input.passengersCount ?? 1));
+  const count = Math.max(1, Math.min(MAX_PASSENGERS, input.passengersCount ?? 1));
   const baseUsd = PRICING_USD.BASE_TICKET + (input.tripType === 'round-trip' ? PRICING_USD.ROUND_TRIP_SURCHARGE : 0);
   const scheduledUsd = input.deliveryMode === 'scheduled' ? PRICING_USD.SCHEDULED_DELIVERY : 0;
   const flexibleUsd = input.flexibleCorrection ? PRICING_USD.FLEXIBLE_CORRECTION : 0;
@@ -295,7 +301,12 @@ export function createReservationRecord(
 ): ReservationRecord {
   const now = options?.now ?? new Date();
   const pricing = calculateBookingPrice(input);
-  const { segments, gdsSystem } = buildFlightSegments(input);
+  const built = buildFlightSegments(input);
+  const segments =
+    Array.isArray(input.selectedSegments) && input.selectedSegments.length > 0
+      ? input.selectedSegments
+      : built.segments;
+  const gdsSystem = built.gdsSystem;
   const pnr = options?.pnrOverride ?? generatePnrCode();
   const validUntilDate = new Date(now.getTime() + pricing.validityHours * 60 * 60 * 1000);
 

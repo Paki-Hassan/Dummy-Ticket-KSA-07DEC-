@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono, Cairo } from 'next/font/google';
 import './globals.css';
+import 'flag-icons/css/flag-icons.min.css';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 
@@ -39,14 +40,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Dummy Ticket KSA — Verifiable Flight Reservations in 2 Minutes',
     description:
-      'Instant verifiable flight itineraries with live airline PNR codes starting at 30 SAR (8 USD) for Schengen, UK, US, and global visa applications.',
+      'Instant verifiable flight itineraries with live airline PNR codes starting at 30 SAR for Schengen, UK, US, and global visa applications.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Dummy Ticket KSA — Verifiable Flight Reservations in 2 Minutes',
     description:
-      'Instant verifiable flight itineraries with live airline PNR codes starting at 30 SAR (8 USD).',
+      'Instant verifiable flight itineraries with live airline PNR codes starting at 30 SAR.',
   },
 };
 

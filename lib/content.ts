@@ -150,12 +150,12 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'Why use Dummy Ticket KSA?',
         answer:
-          'You get instant email delivery in 2 minutes, genuine airline-verifiable PNR codes accepted for Schengen, UK, US, and GCC visa applications, transparent flat pricing starting at 30 SAR (8 USD), and 24/7 human support.',
+          'You get instant email delivery in 2 minutes, genuine airline-verifiable PNR codes accepted for Schengen, UK, US, and GCC visa applications, transparent flat pricing starting at 30 SAR, and 24/7 human support.',
       },
       {
         question: 'How does the reservation process work?',
         answer:
-          'Enter your route (one-way or round-trip), travel dates, and passport name. Complete the 30 SAR (8 USD) reservation fee, and receive your PDF flight itinerary and live PNR code by email and instant download in under 2 minutes.',
+          'Enter your route (one-way or round-trip), travel dates, and passport name. Complete the 30 SAR reservation fee, and receive your PDF flight itinerary and live PNR code by email and instant download in under 2 minutes.',
       },
       {
         question: 'May I use Dummy Ticket KSA for Schengen & embassy visa applications?',
