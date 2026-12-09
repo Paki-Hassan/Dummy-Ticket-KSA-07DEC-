@@ -22,8 +22,13 @@ export async function generateMetadata({
     };
   }
 
+  const titleSuffix =
+    config.slug === 'certified-docs-translation'
+      ? 'Travel Insurance & Certified Translation Guide'
+      : 'Flight, Hotel & Travel Insurance';
+
   return {
-    title: `${config.title}${config.subtitle ? ` (${config.subtitle})` : ''} — Flight, Hotel & Travel Insurance | Dummy Ticket KSA`,
+    title: `${config.title}${config.subtitle ? ` (${config.subtitle})` : ''} — ${titleSuffix} | Dummy Ticket KSA`,
     description: config.heroDescription,
   };
 }

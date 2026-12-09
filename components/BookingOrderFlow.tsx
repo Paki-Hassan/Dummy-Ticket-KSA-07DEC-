@@ -1320,7 +1320,7 @@ export function BookingOrderFlow({
                     ? '(12+)'
                     : passenger.type === 'child'
                       ? '(2 - 11)'
-                      : '(0 - 1)';
+                      : '(0 - 2)';
 
                 const titleOptions: Array<{ value: PassengerTitle; label: string }> = isMinor
                   ? [

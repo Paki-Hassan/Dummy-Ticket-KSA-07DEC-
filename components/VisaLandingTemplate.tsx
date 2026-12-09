@@ -12,6 +12,7 @@ import {
 import type { VisaPageConfig } from '@/lib/visa-pages';
 import { VisaServiceBadge } from './VisaServiceBadge';
 import { BookingOrderFlow } from './BookingOrderFlow';
+import { CertifiedDocsLanding } from './CertifiedDocsLanding';
 import { useLanguage } from './LanguageProvider';
 
 interface VisaLandingTemplateProps {
@@ -20,6 +21,10 @@ interface VisaLandingTemplateProps {
 
 export function VisaLandingTemplate({ config }: VisaLandingTemplateProps) {
   const { isArabic } = useLanguage();
+
+  if (config.slug === 'certified-docs-translation') {
+    return <CertifiedDocsLanding config={config} />;
+  }
 
   return (
     <div className="bg-white">

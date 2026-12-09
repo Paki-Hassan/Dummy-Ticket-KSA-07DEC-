@@ -671,8 +671,8 @@ export const VISA_PAGES: ReadonlyArray<VisaPageConfig> = [
     badgeType: 'bundle',
     title: 'Certified Docs Translation & Travel Insurance',
     titleAr: 'ترجمة مستندات معتمدة وتأمين سفر',
-    subtitle: 'Embassy Bundle',
-    subtitleAr: 'باقة السفارات المعتمدة',
+    subtitle: 'Embassy Standards',
+    subtitleAr: 'معايير السفارات المعتمدة',
     href: '/visa/certified-docs-translation',
     defaultOrigin: 'RUH',
     defaultDestination: 'CDG',
@@ -681,26 +681,26 @@ export const VISA_PAGES: ReadonlyArray<VisaPageConfig> = [
     recommendedValidityDays: 14,
     officialPortalLabel: 'Adapted from Embassy Certified Translation & Travel Insurance Standards',
     officialPortalLabelAr: 'متوافق مع معايير الترجمة المعتمدة وتأمين السفر لدى السفارات والمراكز القنصلية',
-    processingSummary: 'MOFA / Embassy-Stamped Translation + Travel Insurance + Ticket & Hotel Pack',
-    processingSummaryAr: 'ترجمة معتمدة مختومة للسفارات + تأمين سفر + باقة الطيران والفندق',
+    processingSummary: 'Accredited Arabic → English Translation + Embassy-Matched Travel Insurance',
+    processingSummaryAr: 'ترجمة معتمدة من العربية للإنجليزية + تأمين سفر طبي متوافق مع السفارة',
     heroDescription:
-      'Bundle your embassy-compliant travel documents in one checkout: verifiable flight itinerary, confirmed hotel dates, high-limit Schengen/worldwide travel insurance, and stamped translation guidance for Saudi & expatriate civil records.',
+      'Everything you need to know about embassy-compliant travel medical insurance policies and accredited Arabic-to-English certified document translation—why both are mandatory, how missing them leads to visa refusals, and exactly which Saudi and resident records must be translated.',
     heroDescriptionAr:
-      'احصل على باقة مستندات التأشيرة المعتمدة في طلب واحد: حجز طيران موثق، وحجز فندقي بتواريخ كاملة، وتأمين سفر شامل لشنغن والعالم، وإرشادات الترجمة المعتمدة للمستندات الرسمية.',
+      'دليلك الشامل حول وثيقة تأمين السفر المعتمدة والترجمة الرسمية من العربية إلى الإنجليزية: لماذا يشترطهما القنصل معاً، وكيف يؤدي إغفالهما إلى رفض التأشيرة، وما هي المستندات الأساسية المطلوب ترجمتها بدقة.',
     officialGuidanceTitle: 'Consular Translation & Travel Insurance Compliance Guide',
     officialGuidanceTitleAr: 'دليل الترجمة المعتمدة وتأمين السفر لدى القنصليات',
     officialGuidanceBody:
-      'Most embassies in Riyadh and Jeddah (VFS Global, TLScontact, BLS International, and non-Arabic consulates) do not accept Arabic-only supporting documents without an official accredited translation stamp. Pair your translated employment letters, National Address, Family Card, and Chamber certificates with matching flight/hotel dates and a valid €30,000+ or $150,000 global medical policy.',
+      'Most embassies and VAC centers (VFS Global, TLScontact, BLS International, UKVI, and US/Canadian consulates) reject unverified Arabic-only records or inadequate insurance certificates. Submit official translations bearing an accredited translation stamp alongside a travel policy calibrated to your destination’s exact coverage threshold.',
     officialGuidanceBodyAr:
-      'تشترط معظم السفارات ومراكز التأشيرات في المملكة ترجمة المستندات العربية لدى مكتب ترجمة معتمد بختم رسمي قبل تقديمها، مع مطابقة تواريخ حجز الطيران والفندق لوثيقة تأمين طبي سارية تغطي 30,000 يورو فأكثر.',
+      'تشترط معظم السفارات ومراكز التأشيرات ترجمة المستندات العربية لدى مكتب ترجمة معتمد بختم رسمي قبل تقديمها، إلى جانب وثيقة تأمين صحي سارية مطابقة للحد المالي المطلوب لكل نوع تأشيرة.',
     officialGuidanceQuote:
       'All supporting civil, employment, and bank documents not issued in the embassy’s official language must be accompanied by a certified translation, alongside valid travel medical coverage.',
     officialGuidanceQuoteAr:
       'يجب إرفاق ترجمة معتمدة لكافة الوثائق المدنية والوظيفية والمالية الصادرة بلغة غير لغة السفارة، مع وثيقة تأمين صحي سارية للسفر.',
     requirements: [
       {
-        title: 'Accredited Arabic → English / European Translation',
-        titleAr: 'ترجمة معتمدة من العربية إلى الإنجليزية أو لغة الوجهة',
+        title: 'Accredited Arabic → English Translation',
+        titleAr: 'ترجمة معتمدة من العربية إلى الإنجليزية',
         detail:
           'Covers Saudi Family Registry (Karat Al-Aila), National Address, Marriage/Birth certificates, and Commercial Registrations.',
         detailAr:
@@ -708,57 +708,39 @@ export const VISA_PAGES: ReadonlyArray<VisaPageConfig> = [
         mandatory: true,
       },
       {
-        title: 'Worldwide / Schengen Travel Medical Policy',
-        titleAr: 'وثيقة تأمين طبي عالمي أو شنغن معتمدة',
+        title: 'Visa-Matched Travel Medical Policy',
+        titleAr: 'وثيقة تأمين طبي مطابقة لنوع التأشيرة',
         detail:
-          'Instant certificate matching flight departure & return dates with €30,000–$150,000 coverage and zero deductible options.',
+          'Certificate matching exact trip dates with €30,000–€50,000 (Schengen) or $100,000–$250,000 (US/Canada/UK) limits.',
         detailAr:
-          'شهادة فورية مطابقة لتواريخ الذهاب والعودة بتغطية من 30,000 يورو وحتى 150,000 دولار.',
+          'شهادة تأمين مطابقة لتواريخ السفر بحد 30–50 ألف يورو لشنغن أو 100–250 ألف دولار لأمريكا وكندا وبريطانيا.',
         mandatory: true,
       },
       {
-        title: 'Synchronized Flight Reservation (GDS PNR)',
-        titleAr: 'حجز طيران متزامن برمز GDS PNR',
+        title: 'Translated Salary & Bank Verification',
+        titleAr: 'تعريف الراتب وكشف الحساب البنكي المترجم',
         detail:
-          'Verifiable airline booking code calibrated identically to your travel insurance start date and hotel check-in.',
+          'Chamber-certified employer letter and 3–6 month bank statement showing consistent English passport spelling.',
         detailAr:
-          'رمز حجز طيران حقيقي متزامن بنفس يوم بداية التأمين الفعلي ودخول الفندق.',
+          'تعريف عمل مصدق من الغرفة التجارية وكشف حساب 3–6 أشهر بنفس هجاء الاسم في جواز السفر.',
         mandatory: true,
       },
       {
-        title: 'Matching Hotel Stay Voucher',
-        titleAr: 'قسيمة حجز فندق متطابقة التواريخ',
+        title: 'Passport MRZ Spelling Consistency',
+        titleAr: 'تطابق الهجاء الإنجليزي مع جواز السفر',
         detail:
-          'Complete check-in/check-out hotel details covering all travel nights for embassy submission consistency.',
+          'Verify Latin spelling from your passport MRZ across every translated page and insurance certificate.',
         detailAr:
-          'تفاصيل دخول ومغادرة الفندق تغطي كامل ليالي الرحلة لتوحيد بيانات الملف.',
-        mandatory: true,
-      },
-      {
-        title: 'Bank Statement & Salary Verification',
-        titleAr: 'كشف حساب بنكي وتعريف راتب مترجم/مصدق',
-        detail:
-          'Original 3–6 month bank statement with QR stamp and employer letter showing matching passport spelling.',
-        detailAr:
-          'كشف حساب بنكي لآخر 3-6 أشهر مع تعريف راتب يطابق هجاء الاسم في جواز السفر.',
-        mandatory: true,
-      },
-      {
-        title: 'Passport Copy & Clear Document Scans',
-        titleAr: 'نسخة جواز السفر ومسح ضوئي واضح للمستندات',
-        detail:
-          'Use matching Latin spelling from your passport MRZ across translations, flight PNR, hotel voucher, and insurance.',
-        detailAr:
-          'تأكد من تطابق كتابة الاسم بالإنجليزية مع الجواز عبر الترجمة وتذكرة الطيران والفندق والتأمين.',
+          'تأكد من تطابق كتابة الاسم بالإنجليزية مع الجواز عبر كافة الأوراق المترجمة ووثيقة التأمين.',
         mandatory: true,
       },
     ],
     insuranceRequirementNote:
-      'Choose the Worldwide Maximum Cover ($150,000, exceeding €30,000/€50,000 Schengen rules) or standard €30k/€50k Schengen plans — ticked plans are bundled automatically.',
+      'Follow the exact coverage ceiling mandated by your destination embassy—Schengen (€30k–€50k zero deductible), US & Canada ($100k–$250k), UK ($100k–$150k), or GCC ($50k–$100k).',
     insuranceRequirementNoteAr:
-      'اختر التغطية العالمية القصوى (150,000 دولار المتوافقة مع شنغن والعالم) أو باقات شنغن 30/50 ألف يورو لإضافتها مباشرة في الباقة.',
-    insuranceMaxBadge: 'Max Worldwide Visa Need: $150,000 (€50k+ Compliant)',
-    insuranceMaxBadgeAr: 'الحد الأقصى العالمي للسفارات: 150,000 دولار',
+      'التزم بالحد التأميني المحدد لسفارة وجهتك: شنغن (30–50 ألف يورو)، أمريكا وكندا (100–250 ألف دولار)، بريطانيا (100–150 ألف دولار)، أو الخليج (50–100 ألف دولار).',
+    insuranceMaxBadge: 'Travel Insurance + Certified Arabic → English Docs',
+    insuranceMaxBadgeAr: 'تأمين السفر + الترجمة المعتمدة من العربية للإنجليزية',
     insuranceOptions: [
       SHARED_INSURANCE_PLANS['global-max'],
       SHARED_INSURANCE_PLANS['schengen-max'],

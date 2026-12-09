@@ -85,7 +85,7 @@ export function PassengerSelector({
     {
       key: 'infants',
       label: isArabic ? 'رضّع' : 'Infants',
-      ageRange: '(0 - 1)',
+      ageRange: '(0 - 2)',
       count: value.infants,
       canDec: value.infants > 0,
       canInc: !atMax && value.infants < value.adults,
