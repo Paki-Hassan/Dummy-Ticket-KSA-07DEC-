@@ -109,36 +109,38 @@ export function PassengerSelector({
       <div
         role="group"
         aria-label={isArabic ? 'المسافرون' : 'Passengers'}
-        className="w-full bg-white rounded-2xl border border-[#DCEEEB] px-5 sm:px-6 divide-y divide-[#EEF2F6]"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3"
       >
         {rows.map((row) => (
           <div
             key={row.key}
-            className="py-4 flex items-center justify-between gap-4"
+            className="bg-white rounded-2xl border border-[#DCEEEB] px-3.5 py-3 flex items-center justify-between gap-2 transition-colors hover:border-[#B8E3DC]"
           >
-            <p className="text-[15px] sm:text-base text-[#1D2766]">
-              <span className="font-display font-semibold">{row.label}</span>{' '}
-              <span className="text-sm font-normal text-[#64748B]" dir="ltr">
+            <div className="min-w-0">
+              <p className="font-display font-bold text-sm text-[#1D2766] leading-tight truncate">
+                {row.label}
+              </p>
+              <p className="text-xs font-normal text-[#64748B] mt-0.5 leading-tight" dir="ltr">
                 {row.ageRange}
-              </span>
-            </p>
+              </p>
+            </div>
 
-            <div className="flex items-center gap-4 sm:gap-5">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 aria-label={isArabic ? `تقليل ${row.label}` : `Decrease ${row.label}`}
                 disabled={!row.canDec}
                 onClick={row.onDec}
-                className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${
+                className={`w-7 h-7 rounded-full border flex items-center justify-center transition-colors ${
                   row.canDec
                     ? 'border-[#CBD5E1] text-[#334155] hover:border-[#0F766E] hover:bg-[#F0FAF8] hover:text-[#0F766E] cursor-pointer'
                     : 'border-[#EEF2F6] text-[#CBD5E1] cursor-not-allowed'
                 }`}
               >
-                <Minus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                <Minus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
               </button>
 
-              <span className="w-5 text-center font-display font-bold text-[15px] sm:text-base text-[#0F172A] tabular-nums">
+              <span className="w-4 text-center font-display font-bold text-sm text-[#0F172A] tabular-nums">
                 {row.count}
               </span>
 
@@ -147,13 +149,13 @@ export function PassengerSelector({
                 aria-label={isArabic ? `زيادة ${row.label}` : `Increase ${row.label}`}
                 disabled={!row.canInc}
                 onClick={row.onInc}
-                className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${
+                className={`w-7 h-7 rounded-full border flex items-center justify-center transition-colors ${
                   row.canInc
                     ? 'border-[#CBD5E1] text-[#334155] hover:border-[#0F766E] hover:bg-[#F0FAF8] hover:text-[#0F766E] cursor-pointer'
                     : 'border-[#EEF2F6] text-[#CBD5E1] cursor-not-allowed'
                 }`}
               >
-                <Plus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
           </div>

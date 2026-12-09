@@ -72,6 +72,7 @@ export function LandingPage() {
   const { lang, isArabic } = useLanguage();
   const [sampleOpen, setSampleOpen] = useState(false);
   const [presetIdx, setPresetIdx] = useState(0);
+  const [failedLogos, setFailedLogos] = useState<Record<string, boolean>>({});
   const activePreset = HERO_PRESETS[presetIdx];
   const partnerAirlines = getPartnerAirlines(lang);
   const embassyQuotes = getEmbassyQuotes(lang);
@@ -262,36 +263,48 @@ export function LandingPage() {
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {partnerAirlines.map((airline) => (
-              <div
-                key={airline.code}
-                className="bg-[#273276] rounded-2xl border border-[#39468E] p-5 flex flex-col justify-between gap-3.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="relative w-11 h-11 rounded-xl overflow-hidden border border-white/15 bg-white/5 shrink-0">
-                    <Image
-                      src={airline.logo}
-                      alt={`${airline.name} logo`}
-                      fill
-                      sizes="44px"
-                      referrerPolicy="no-referrer"
-                      className={`object-cover ${airline.zoomClass}`}
-                    />
-                  </span>
-                  <span className="font-mono text-xs font-bold text-[#B4F1E7] px-2 py-0.5 rounded-md bg-[#1D2766]/70 border border-[#39468E]">
-                    {airline.code}
-                  </span>
+            {partnerAirlines.map((airline) => {
+              const hasFailed = Boolean(failedLogos[airline.code]);
+              return (
+                <div
+                  key={airline.code}
+                  className="bg-[#273276] rounded-2xl border border-[#39468E] hover:border-[#7CD4C4]/70 hover:bg-[#2C3882] transition-colors duration-150 p-4 sm:p-5 flex flex-col justify-between gap-3.5"
+                >
+                  <div className="relative w-full h-14 rounded-xl overflow-hidden bg-white border border-white/95 shadow-sm flex items-center justify-center px-3 py-2">
+                    {hasFailed ? (
+                      <span className="font-mono font-extrabold text-sm text-[#1D2766] tracking-wider">
+                        {airline.code}
+                      </span>
+                    ) : (
+                      <Image
+                        src={airline.logo}
+                        alt={`${airline.name} official logo`}
+                        fill
+                        sizes="(max-width: 640px) 180px, 210px"
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setFailedLogos((prev) => ({ ...prev, [airline.code]: true }))
+                        }
+                        className="object-contain p-1.5"
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="font-display font-bold text-sm sm:text-base text-white truncate">
+                        {airline.name}
+                      </p>
+                      <span className="font-mono text-xs font-bold tracking-wider text-[#B4F1E7] tabular-nums shrink-0">
+                        {airline.code}
+                      </span>
+                    </div>
+                    <p className="text-xs text-white/70 truncate">
+                      {isArabic ? `المحطة: ${airline.hub}` : `Hub: ${airline.hub}`}
+                    </p>
+                  </div>
                 </div>
-                <div className="space-y-0.5">
-                  <p className="font-display font-bold text-base text-white">
-                    {airline.name}
-                  </p>
-                  <p className="text-xs text-white/70">
-                    {isArabic ? `المحطة: ${airline.hub}` : `Hub: ${airline.hub}`}
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

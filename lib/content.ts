@@ -24,7 +24,6 @@ export interface PartnerAirline {
   code: string;
   hub: string;
   logo: string;
-  zoomClass: string;
 }
 
 export const PARTNER_AIRLINES: PartnerAirline[] = [
@@ -32,43 +31,37 @@ export const PARTNER_AIRLINES: PartnerAirline[] = [
     name: 'Saudia',
     code: 'SV',
     hub: 'Riyadh & Jeddah',
-    logo: '/assets/airlines/saudia.jpg',
-    zoomClass: 'scale-[1.24]',
+    logo: '/assets/airlines/saudia-official.png',
   },
   {
     name: 'Qatar Airways',
     code: 'QR',
     hub: 'Doha',
-    logo: '/assets/airlines/qatar.jpg',
-    zoomClass: 'scale-105',
+    logo: '/assets/airlines/qatar-official.png',
   },
   {
     name: 'Emirates',
     code: 'EK',
     hub: 'Dubai',
-    logo: '/assets/airlines/emirates.jpg',
-    zoomClass: 'scale-[1.24]',
+    logo: '/assets/airlines/emirates-official.png',
   },
   {
     name: 'Riyadh Air',
     code: 'RX',
     hub: 'Riyadh',
-    logo: '/assets/airlines/riyadh-air.jpg',
-    zoomClass: 'scale-[1.15]',
+    logo: '/assets/airlines/riyadh-air-official.png',
   },
   {
     name: 'Etihad Airways',
     code: 'EY',
     hub: 'Abu Dhabi',
-    logo: '/assets/airlines/etihad.jpg',
-    zoomClass: 'scale-[1.24]',
+    logo: '/assets/airlines/etihad-official.png',
   },
   {
     name: 'Turkish Airlines',
     code: 'TK',
     hub: 'Istanbul',
-    logo: '/assets/airlines/turkish.jpg',
-    zoomClass: 'scale-[1.24]',
+    logo: '/assets/airlines/turkish-official.png',
   },
 ];
 
@@ -77,43 +70,37 @@ export const PARTNER_AIRLINES_AR: PartnerAirline[] = [
     name: 'الخطوط السعودية',
     code: 'SV',
     hub: 'الرياض وجدة',
-    logo: '/assets/airlines/saudia.jpg',
-    zoomClass: 'scale-[1.24]',
+    logo: '/assets/airlines/saudia-official.png',
   },
   {
     name: 'الخطوط القطرية',
     code: 'QR',
     hub: 'الدوحة',
-    logo: '/assets/airlines/qatar.jpg',
-    zoomClass: 'scale-105',
+    logo: '/assets/airlines/qatar-official.png',
   },
   {
     name: 'طيران الإمارات',
     code: 'EK',
     hub: 'دبي',
-    logo: '/assets/airlines/emirates.jpg',
-    zoomClass: 'scale-[1.24]',
+    logo: '/assets/airlines/emirates-official.png',
   },
   {
     name: 'طيران الرياض',
     code: 'RX',
     hub: 'الرياض',
-    logo: '/assets/airlines/riyadh-air.jpg',
-    zoomClass: 'scale-[1.15]',
+    logo: '/assets/airlines/riyadh-air-official.png',
   },
   {
     name: 'الاتحاد للطيران',
     code: 'EY',
     hub: 'أبوظبي',
-    logo: '/assets/airlines/etihad.jpg',
-    zoomClass: 'scale-[1.24]',
+    logo: '/assets/airlines/etihad-official.png',
   },
   {
     name: 'الخطوط التركية',
     code: 'TK',
     hub: 'إسطنبول',
-    logo: '/assets/airlines/turkish.jpg',
-    zoomClass: 'scale-[1.24]',
+    logo: '/assets/airlines/turkish-official.png',
   },
 ];
 

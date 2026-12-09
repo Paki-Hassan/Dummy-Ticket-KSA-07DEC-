@@ -6,6 +6,7 @@ import { cookies } from 'next/headers';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { LanguageProvider } from '@/components/LanguageProvider';
+import { CookiePreferencesProvider } from '@/components/CookiePreferencesProvider';
 import { DEFAULT_LOCALE, isLocale } from '@/lib/i18n';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -74,9 +75,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body className="min-h-screen flex flex-col bg-white text-[#1D2766]" suppressHydrationWarning>
         <LanguageProvider initialLang={initialLang}>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
+          <CookiePreferencesProvider>
+            <SiteHeader />
+            <main className="flex-1">{children}</main>
+            <SiteFooter />
+          </CookiePreferencesProvider>
         </LanguageProvider>
       </body>
     </html>
