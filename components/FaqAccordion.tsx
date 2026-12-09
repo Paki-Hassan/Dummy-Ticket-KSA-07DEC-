@@ -2,29 +2,32 @@
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { FAQ_CATEGORIES, type FaqCategory } from '@/lib/content';
+import { getFaqCategories, type FaqCategory } from '@/lib/content';
+import { useLanguage } from './LanguageProvider';
 
 interface FaqAccordionProps {
   showAllCategories?: boolean;
 }
 
 export function FaqAccordion({ showAllCategories = false }: FaqAccordionProps) {
+  const { lang, isArabic } = useLanguage();
   const [activeCat, setActiveCat] = useState<FaqCategory['id']>('about');
   const [openKey, setOpenKey] = useState<string>('about-0');
 
+  const categories = getFaqCategories(lang);
   const categoriesToRender = showAllCategories
-    ? FAQ_CATEGORIES
-    : FAQ_CATEGORIES.filter((c) => c.id === activeCat);
+    ? categories
+    : categories.filter((c) => c.id === activeCat);
 
   return (
     <div className="space-y-6">
       {!showAllCategories && (
         <div
           role="tablist"
-          aria-label="FAQ Categories"
+          aria-label={isArabic ? 'فئات الأسئلة الشائعة' : 'FAQ Categories'}
           className="flex flex-wrap items-center justify-center gap-2 p-1.5 bg-[#EAFBF8] border border-[#CBE7E2] rounded-2xl max-w-2xl mx-auto"
         >
-          {FAQ_CATEGORIES.map((category) => {
+          {categories.map((category) => {
             const active = category.id === activeCat;
             return (
               <button
@@ -69,7 +72,7 @@ export function FaqAccordion({ showAllCategories = false }: FaqAccordionProps) {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenKey(isOpen ? '' : key)}
-                    className="w-full px-6 py-4.5 text-left flex items-center justify-between gap-4 hover:bg-[#F7FEFC] transition-colors"
+                    className="w-full px-6 py-4.5 text-start flex items-center justify-between gap-4 hover:bg-[#F7FEFC] transition-colors"
                   >
                     <span className="font-display font-bold text-base text-[#1D2766]">
                       {item.question}

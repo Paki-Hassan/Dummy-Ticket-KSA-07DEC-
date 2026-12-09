@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo, type KeyboardEvent } from 'react';
 import { PlaneLanding, PlaneTakeoff, X } from 'lucide-react';
 import { findAirport, searchAirports, type Airport } from '@/lib/airports';
+import { useLanguage } from './LanguageProvider';
 
 interface AirportPickerProps {
   id: string;
@@ -51,16 +52,23 @@ export function AirportPicker({
   value,
   onChange,
   error,
-  placeholder = 'City, airport or code',
+  placeholder,
 }: AirportPickerProps) {
+  const { lang, isArabic } = useLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const selectedAirport: Airport | undefined = value ? findAirport(value) : undefined;
-  const isDestination = label.toLowerCase().includes('to') || id.toLowerCase().includes('destination');
+  const resolvedPlaceholder =
+    placeholder ?? (isArabic ? 'المدينة، المطار أو الرمز' : 'City, airport or code');
+
+  const selectedAirport: Airport | undefined = value
+    ? findAirport(value, lang)
+    : undefined;
+  const isDestination =
+    label.toLowerCase().includes('to') || id.toLowerCase().includes('destination');
   const Icon = isDestination ? PlaneLanding : PlaneTakeoff;
 
   useEffect(() => {
@@ -75,10 +83,11 @@ export function AirportPicker({
   }, []);
 
   const trimmedQuery = query.trim();
-  const hasMinChars = trimmedQuery.length >= 3;
+  const containsArabic = /[\u0600-\u06FF]/.test(trimmedQuery);
+  const hasMinChars = containsArabic ? trimmedQuery.length >= 2 : trimmedQuery.length >= 3;
   const matches = useMemo(
-    () => (hasMinChars ? searchAirports(trimmedQuery, 30) : []),
-    [hasMinChars, trimmedQuery]
+    () => (hasMinChars ? searchAirports(trimmedQuery, 30, lang) : []),
+    [hasMinChars, trimmedQuery, lang]
   );
 
   const selectAirport = (airport: Airport) => {
@@ -157,13 +166,13 @@ export function AirportPicker({
                 setActiveIndex(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder={placeholder}
+              placeholder={resolvedPlaceholder}
               className="w-full bg-transparent text-[15px] text-[#1D2766] placeholder:text-[#94A3B8] focus:outline-none"
             />
             {query && (
               <button
                 type="button"
-                aria-label="Clear search"
+                aria-label={isArabic ? 'مسح البحث' : 'Clear search'}
                 onClick={(e) => {
                   e.stopPropagation();
                   setQuery('');
@@ -189,7 +198,7 @@ export function AirportPicker({
               setActiveIndex(0);
               setTimeout(() => inputRef.current?.focus(), 0);
             }}
-            className="flex-1 min-w-0 flex items-center justify-between gap-2.5 text-left focus:outline-none"
+            className="flex-1 min-w-0 flex items-center justify-between gap-2.5 text-start focus:outline-none"
           >
             {selectedAirport ? (
               <>
@@ -207,7 +216,7 @@ export function AirportPicker({
                 </span>
               </>
             ) : (
-              <span className="text-sm text-[#8A96B2] truncate">{placeholder}</span>
+              <span className="text-sm text-[#8A96B2] truncate">{resolvedPlaceholder}</span>
             )}
           </button>
         )}
@@ -217,65 +226,68 @@ export function AirportPicker({
         )}
       </div>
 
-      {/* Dropdown List — Requires at least 3 characters, then shows Flag + Bold-matched City + Country + IATA */}
       {open && (
-        <div className="absolute z-40 left-0 right-0 mt-1.5 bg-white rounded-2xl border border-[#CBD5E1] shadow-[0_14px_34px_-10px_rgba(29,39,102,0.16)] overflow-hidden">
+        <div className="absolute z-40 start-0 end-0 mt-1.5 bg-white rounded-2xl border border-[#CBD5E1] shadow-[0_14px_34px_-10px_rgba(29,39,102,0.16)] overflow-hidden">
           {!hasMinChars ? (
             <div className="px-5 py-4 text-sm text-[#4A5578] leading-snug">
-              Keep typing — at least 3 characters
+              {isArabic
+                ? 'استمر في الكتابة — أدخل 3 أحرف على الأقل (أو حرفين بالعربية)'
+                : 'Keep typing — at least 3 characters'}
             </div>
           ) : (
             <ul
               id={`${id}-listbox`}
               role="listbox"
-              aria-label={`${label} cities`}
+              aria-label={isArabic ? `مدن ${label}` : `${label} cities`}
               className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9]"
             >
               {matches.length === 0 ? (
                 <li className="px-4 py-5 text-xs text-[#6B7699] text-center">
-                  No city matched &ldquo;{query}&rdquo;. Try any world city or 3-letter IATA code.
+                  {isArabic
+                    ? `لم تطابق أي مدينة "${query}". جرّب اسم مدينة عالمية أو رمز IATA من 3 أحرف.`
+                    : `No city matched "${query}". Try any world city or 3-letter IATA code.`}
                 </li>
               ) : (
-              matches.map((airport, idx) => {
-                const isSelected = airport.iata === value;
-                const isActive = idx === activeIndex;
-                return (
-                  <li key={airport.iata}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        selectAirport(airport);
-                      }}
-                      className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${
-                        isActive || isSelected ? 'bg-[#F0FAF8]' : 'bg-white hover:bg-[#F7FCFB]'
-                      }`}
-                    >
-                      <div className="min-w-0 flex items-center gap-3.5">
-                        <CountryFlag
-                          countryCode={airport.countryCode}
-                          country={airport.country}
-                        />
-                        <div className="min-w-0 leading-tight">
-                          <p className="text-[15px] text-[#1D2766] truncate">
-                            <HighlightedCity text={airport.city} query={query} />
-                          </p>
-                          <p className="text-[13px] text-[#8A96B2] truncate mt-0.5">
-                            {airport.country}
-                          </p>
+                matches.map((airport, idx) => {
+                  const isSelected = airport.iata === value;
+                  const isActive = idx === activeIndex;
+                  return (
+                    <li key={airport.iata}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          selectAirport(airport);
+                        }}
+                        className={`w-full px-4 py-3 text-start flex items-center justify-between gap-3 transition-colors ${
+                          isActive || isSelected ? 'bg-[#F0FAF8]' : 'bg-white hover:bg-[#F7FCFB]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex items-center gap-3.5">
+                          <CountryFlag
+                            countryCode={airport.countryCode}
+                            country={airport.country}
+                          />
+                          <div className="min-w-0 leading-tight">
+                            <p className="text-[15px] text-[#1D2766] truncate">
+                              <HighlightedCity text={airport.city} query={query} />
+                            </p>
+                            <p className="text-[13px] text-[#8A96B2] truncate mt-0.5">
+                              {airport.country}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                      <span className="font-display font-medium text-[15px] text-[#1D2766] tracking-wide shrink-0 tabular-nums">
-                        {airport.iata}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })
-            )}
+                        <span className="font-display font-medium text-[15px] text-[#1D2766] tracking-wide shrink-0 tabular-nums">
+                          {airport.iata}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })
+              )}
             </ul>
           )}
         </div>

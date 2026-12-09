@@ -873,6 +873,253 @@ export async function searchGojinkoAvailability(
   throw lastError ?? new GojinkoApiError('No flight availability data returned from Gojinko.', 502);
 }
 
+export interface HotelSearchQuery {
+  city: string;
+  checkInDate: string;
+  checkOutDate: string;
+  adults?: number;
+  children?: number;
+}
+
+export interface LiveHotelOffer {
+  id: string;
+  hotelName: string;
+  city: string;
+  address: string;
+  roomType: string;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  rating?: number;
+  reviewCount?: number;
+  cancellationPolicy: string;
+  fareAmount?: string;
+  fareCurrency?: string;
+}
+
+export interface HotelAvailabilityResult {
+  hotels: LiveHotelOffer[];
+  environment: 'sandbox' | 'production';
+}
+
+function computeNightsCount(checkInDate: string, checkOutDate: string): number {
+  const start = Date.parse(`${checkInDate}T00:00:00Z`);
+  const end = Date.parse(`${checkOutDate}T00:00:00Z`);
+  if (Number.isNaN(start) || Number.isNaN(end) || end <= start) return 1;
+  return Math.max(1, Math.round((end - start) / (24 * 60 * 60 * 1000)));
+}
+
+function normalizeGojinkoHotels(
+  payload: unknown,
+  query: HotelSearchQuery
+): LiveHotelOffer[] {
+  const root = asRecord(payload);
+  const rawList =
+    asArray(root?.hotels).length > 0
+      ? asArray(root?.hotels)
+      : asArray(root?.results).length > 0
+        ? asArray(root?.results)
+        : asArray(root?.offers).length > 0
+          ? asArray(root?.offers)
+          : asArray(asRecord(root?.data)?.hotels).length > 0
+            ? asArray(asRecord(root?.data)?.hotels)
+            : asArray(asRecord(root?.data)?.results).length > 0
+              ? asArray(asRecord(root?.data)?.results)
+              : asArray(root?.data).length > 0
+                ? asArray(root?.data)
+                : Array.isArray(payload)
+                  ? payload
+                  : [];
+
+  const nights = computeNightsCount(query.checkInDate, query.checkOutDate);
+  const seenNames = new Set<string>();
+  const hotels: LiveHotelOffer[] = [];
+
+  for (let idx = 0; idx < rawList.length && hotels.length < 3; idx++) {
+    const rec = asRecord(rawList[idx]);
+    if (!rec) continue;
+
+    const hotelObj = asRecord(rec.hotel) ?? rec;
+    const hotelName =
+      asString(hotelObj.name) ??
+      asString(hotelObj.hotel_name) ??
+      asString(rec.name) ??
+      asString(rec.title);
+    if (!hotelName) continue;
+
+    const normalizedKey = hotelName.toLowerCase();
+    if (seenNames.has(normalizedKey)) continue;
+    seenNames.add(normalizedKey);
+
+    const addressObj = asRecord(hotelObj.address) ?? asRecord(hotelObj.location);
+    const street =
+      asString(addressObj?.street) ??
+      asString(addressObj?.line1) ??
+      asString(addressObj?.address_line) ??
+      asString(hotelObj.address_line);
+    const areaCity =
+      asString(addressObj?.city) ??
+      asString(hotelObj.city) ??
+      query.city;
+    const countryName =
+      asString(addressObj?.country) ?? asString(hotelObj.country);
+    const address =
+      typeof hotelObj.address === 'string' && hotelObj.address.trim()
+        ? hotelObj.address.trim()
+        : [street, areaCity, countryName].filter(Boolean).join(', ') || `${query.city} City Center`;
+
+    const firstRoom = asRecord(asArray(rec.rooms)[0]) ?? asRecord(asArray(hotelObj.rooms)[0]);
+    const firstOffer = asRecord(asArray(rec.offers)[0]);
+    const firstRate = asRecord(asArray(firstOffer?.room_rates)[0]);
+
+    const roomType =
+      asString(firstRoom?.name) ??
+      asString(firstRoom?.room_name) ??
+      asString(firstRate?.room_name) ??
+      asString(rec.room_type) ??
+      'Standard Double / Twin Room';
+
+    const cancellationPolicy =
+      asString(firstOffer?.cancellation_policy) ??
+      asString(firstRate?.cancellation_policy) ??
+      asString(rec.cancellation_policy) ??
+      'Free Cancellation (Visa Hold Eligible)';
+
+    const rawRating =
+      typeof hotelObj.rating === 'number'
+        ? hotelObj.rating
+        : typeof hotelObj.star_rating === 'number'
+          ? hotelObj.star_rating
+          : typeof rec.rating === 'number'
+            ? rec.rating
+            : undefined;
+    const reviewCount =
+      typeof hotelObj.review_count === 'number'
+        ? hotelObj.review_count
+        : typeof rec.review_count === 'number'
+          ? rec.review_count
+          : undefined;
+
+    const priceObj =
+      asRecord(firstOffer?.total_price) ??
+      asRecord(firstOffer?.price) ??
+      asRecord(rec.price);
+    const fareAmount =
+      asString(priceObj?.display) ??
+      asString(priceObj?.amount) ??
+      asString(priceObj?.total) ??
+      asString(rec.total_price);
+    const fareCurrency = (
+      asString(priceObj?.currency) ??
+      asString(rec.currency) ??
+      'SAR'
+    ).toUpperCase();
+
+    hotels.push({
+      id: asString(hotelObj.id) ?? asString(rec.hotel_id) ?? `hotel-${idx + 1}`,
+      hotelName,
+      city: areaCity || query.city,
+      address,
+      roomType,
+      checkInDate: query.checkInDate,
+      checkOutDate: query.checkOutDate,
+      nights,
+      rating: rawRating,
+      reviewCount,
+      cancellationPolicy,
+      fareAmount,
+      fareCurrency: fareAmount ? fareCurrency : undefined,
+    });
+  }
+
+  return hotels;
+}
+
+export async function searchGojinkoHotels(
+  query: HotelSearchQuery
+): Promise<HotelAvailabilityResult> {
+  const { apiKey, baseUrl, environment } = resolveGojinkoConfig();
+  if (!apiKey) {
+    throw new GojinkoApiError(
+      'GOJINKO_API_KEY is not configured in server environment variables.',
+      503
+    );
+  }
+  if (/[^\x21-\x7E]/.test(apiKey)) {
+    throw new GojinkoApiError(
+      'GOJINKO_API_KEY contains invalid characters or spaces. Please re-paste only the key value in AI Studio Secrets.',
+      400
+    );
+  }
+
+  const occupancy: Record<string, unknown> = {
+    adults: Math.max(1, query.adults ?? 1),
+  };
+  if (query.children && query.children > 0) {
+    occupancy.children = query.children;
+  }
+
+  const body = {
+    query: query.city.trim(),
+    checkin: query.checkInDate,
+    checkout: query.checkOutDate,
+    occupancies: [occupancy],
+    guest_nationality: 'SA',
+    currency: 'SAR',
+  };
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+
+  try {
+    const res = await fetch(`${baseUrl}/v1/hotel_search`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-API-Key': apiKey,
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+
+    const text = await res.text();
+    let parsed: unknown = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      parsed = null;
+    }
+
+    if (!res.ok) {
+      const errRec = asRecord(parsed);
+      const nestedErr = asRecord(errRec?.error);
+      const msg =
+        asString(nestedErr?.message) ??
+        asString(errRec?.message) ??
+        asString(errRec?.error) ??
+        asString(errRec?.detail) ??
+        `Gojinko returned HTTP ${res.status}`;
+      throw new GojinkoApiError(msg, res.status);
+    }
+
+    const hotels = normalizeGojinkoHotels(parsed, query);
+    return { hotels, environment };
+  } catch (err) {
+    if (err instanceof GojinkoApiError) throw err;
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new GojinkoApiError('Gojinko hotel search request timed out.', 504);
+    }
+    throw new GojinkoApiError(
+      'Unable to reach Gojinko hotel availability API. Please try again.',
+      502
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export class GojinkoApiError extends Error {
   status: number;
   constructor(message: string, status: number) {

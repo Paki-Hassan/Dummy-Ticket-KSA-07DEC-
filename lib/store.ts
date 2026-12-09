@@ -40,7 +40,11 @@ export function lookupReservation(pnr: string, lastName?: string): ReservationRe
   if (lastName && lastName.trim().length > 0) {
     const cleanInput = lastName.trim().replace(/\s+/g, '').toUpperCase();
     const cleanStored = found.lastName.replace(/\s+/g, '').toUpperCase();
-    if (cleanInput !== cleanStored) return null;
+    const matchesAnyPassenger =
+      found.passengers?.some(
+        (p) => p.lastName.replace(/\s+/g, '').toUpperCase() === cleanInput
+      ) ?? false;
+    if (cleanInput !== cleanStored && !matchesAnyPassenger) return null;
   }
   return found;
 }

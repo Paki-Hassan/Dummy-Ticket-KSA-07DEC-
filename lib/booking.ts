@@ -1,10 +1,55 @@
 import { findAirport } from './airports';
+import { SHARED_INSURANCE_PLANS } from './visa-pages';
 
 export type TripType = 'one-way' | 'round-trip';
 export type DeliveryMode = 'instant' | 'scheduled';
-export type PassengerTitle = 'Mr' | 'Ms' | 'Mrs';
+export type PassengerTitle = 'Mr' | 'Ms' | 'Mrs' | 'Mstr' | 'Miss';
+export type PassengerType = 'adult' | 'child' | 'infant';
 export type TicketValidityDays = 2 | 7 | 14;
 export type BookingTier = 'instant' | 'live-pnr' | 'scheduled';
+
+export interface PassengerDetail {
+  type: PassengerType;
+  title: PassengerTitle;
+  firstName: string;
+  lastName: string;
+}
+
+export interface HotelReservationInput {
+  hotelName?: string;
+  city: string;
+  address?: string;
+  roomType?: string;
+  checkInDate: string;
+  checkOutDate: string;
+  rating?: number;
+  cancellationPolicy?: string;
+}
+
+export interface HotelReservationDetail {
+  confirmationCode: string;
+  hotelName: string;
+  city: string;
+  address: string;
+  roomType: string;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  rating?: number;
+  cancellationPolicy: string;
+}
+
+export interface InsuranceSelectionDetail {
+  policyNumber: string;
+  planId: string;
+  planName: string;
+  planNameAr: string;
+  coverageAmount: string;
+  coverageAmountAr: string;
+  startDate: string;
+  endDate: string;
+  totalSar: number;
+}
 
 export interface BookingInput {
   tripType: TripType;
@@ -15,6 +60,7 @@ export interface BookingInput {
   passengerTitle: PassengerTitle;
   firstName: string;
   lastName: string;
+  passengers?: PassengerDetail[];
   email: string;
   phone?: string;
   deliveryMode: DeliveryMode;
@@ -29,6 +75,11 @@ export interface BookingInput {
   infants?: number;
   specialRequests?: string;
   selectedSegments?: FlightSegment[];
+  visaSlug?: string;
+  includeHotel?: boolean;
+  hotelInput?: HotelReservationInput;
+  includeInsurance?: boolean;
+  insurancePlanId?: string;
 }
 
 export const MAX_PASSENGERS = 9;
@@ -63,6 +114,7 @@ export interface ReservationRecord {
   passengerTitle: PassengerTitle;
   firstName: string;
   lastName: string;
+  passengers?: PassengerDetail[];
   email: string;
   phone?: string;
   deliveryMode: DeliveryMode;
@@ -74,6 +126,9 @@ export interface ReservationRecord {
   totalSar: number;
   segments: FlightSegment[];
   gdsSystem: 'Amadeus GDS' | 'Sabre GDS';
+  visaSlug?: string;
+  hotelReservation?: HotelReservationDetail;
+  insuranceSelection?: InsuranceSelectionDetail;
 }
 
 export const PRICING_USD = {
@@ -104,6 +159,7 @@ export const VALIDITY_SURCHARGE_SAR: Record<TicketValidityDays, number> = {
 };
 
 export const FLEXIBLE_CORRECTION_SAR = 10;
+export const HOTEL_RESERVATION_SAR = 25;
 
 export function getTierValiditySar(
   tier: BookingTier,
@@ -121,6 +177,8 @@ export interface PriceBreakdown {
   extendedUsd: number;
   perPassengerUsd: number;
   passengersCount: number;
+  hotelSar: number;
+  insuranceSar: number;
   totalUsd: number;
   totalSar: number;
   validityHours: number;
@@ -134,18 +192,27 @@ export function calculateBookingPrice(input: {
   extendedValidity: boolean;
   validityDays?: TicketValidityDays;
   passengersCount?: number;
+  includeHotel?: boolean;
+  includeInsurance?: boolean;
+  insurancePlanId?: string;
 }): PriceBreakdown {
   const count = Math.max(1, Math.min(MAX_PASSENGERS, input.passengersCount ?? 1));
   const resolvedDays: TicketValidityDays =
     input.validityDays ?? (input.extendedValidity ? 14 : 2);
   const validityHours = resolvedDays * 24;
 
+  const hotelSar = input.includeHotel ? HOTEL_RESERVATION_SAR : 0;
+  const plan = input.includeInsurance && input.insurancePlanId
+    ? SHARED_INSURANCE_PLANS[input.insurancePlanId]
+    : undefined;
+  const insuranceSar = plan ? plan.pricePerPassengerSar * count : 0;
+
   if (input.bookingTier) {
     const tierBaseSar = BOOKING_TIER_BASE_SAR[input.bookingTier];
     const extendedSar = VALIDITY_SURCHARGE_SAR[resolvedDays];
     const flexibleSar = input.flexibleCorrection ? FLEXIBLE_CORRECTION_SAR : 0;
     const perPassengerSar = tierBaseSar + extendedSar + flexibleSar;
-    const totalSar = perPassengerSar * count;
+    const totalSar = perPassengerSar * count + hotelSar + insuranceSar;
     const baseUsd = Number((tierBaseSar / USD_TO_SAR).toFixed(2));
     const extendedUsd = Number((extendedSar / USD_TO_SAR).toFixed(2));
     const flexibleUsd = input.flexibleCorrection ? PRICING_USD.FLEXIBLE_CORRECTION : 0;
@@ -159,6 +226,8 @@ export function calculateBookingPrice(input: {
       extendedUsd,
       perPassengerUsd,
       passengersCount: count,
+      hotelSar,
+      insuranceSar,
       totalUsd,
       totalSar,
       validityHours,
@@ -175,8 +244,10 @@ export function calculateBookingPrice(input: {
         ? PRICING_USD.EXTENDED_VALIDITY_7_DAYS
         : 0;
   const perPassengerUsd = baseUsd + scheduledUsd + flexibleUsd + extendedUsd;
-  const totalUsd = perPassengerUsd * count;
-  const totalSar = Math.round(totalUsd * USD_TO_SAR);
+  const flightTotalUsd = perPassengerUsd * count;
+  const extrasUsd = (hotelSar + insuranceSar) / USD_TO_SAR;
+  const totalUsd = Number((flightTotalUsd + extrasUsd).toFixed(2));
+  const totalSar = Math.round(flightTotalUsd * USD_TO_SAR) + hotelSar + insuranceSar;
 
   return {
     baseUsd,
@@ -185,6 +256,8 @@ export function calculateBookingPrice(input: {
     extendedUsd,
     perPassengerUsd,
     passengersCount: count,
+    hotelSar,
+    insuranceSar,
     totalUsd,
     totalSar,
     validityHours,
@@ -198,51 +271,133 @@ export interface ValidationErrors {
   returnDate?: string;
   firstName?: string;
   lastName?: string;
+  passengerErrors?: Array<{ firstName?: string; lastName?: string }>;
   email?: string;
   scheduledDate?: string;
+  hotelCity?: string;
+  hotelCheckInDate?: string;
+  hotelCheckOutDate?: string;
 }
 
-export function validateBookingInput(input: BookingInput, referenceDate = new Date()): ValidationErrors {
+export function validateBookingInput(
+  input: BookingInput,
+  referenceDate = new Date(),
+  lang: 'en' | 'ar' = 'en'
+): ValidationErrors {
   const errors: ValidationErrors = {};
   const todayStr = referenceDate.toISOString().slice(0, 10);
+  const ar = lang === 'ar';
 
   if (!input.origin || !findAirport(input.origin)) {
-    errors.origin = 'Select a valid departure airport.';
+    errors.origin = ar ? 'اختر مطار المغادرة الصحيح.' : 'Select a valid departure airport.';
   }
   if (!input.destination || !findAirport(input.destination)) {
-    errors.destination = 'Select a valid arrival airport.';
+    errors.destination = ar ? 'اختر مطار الوصول الصحيح.' : 'Select a valid arrival airport.';
   }
   if (input.origin && input.destination && input.origin.toUpperCase() === input.destination.toUpperCase()) {
-    errors.destination = 'Arrival airport must be different from departure airport.';
+    errors.destination = ar
+      ? 'يجب أن يختلف مطار الوصول عن مطار المغادرة.'
+      : 'Arrival airport must be different from departure airport.';
   }
   if (!input.departureDate) {
-    errors.departureDate = 'Choose a departure date.';
+    errors.departureDate = ar ? 'اختر تاريخ المغادرة.' : 'Choose a departure date.';
   } else if (input.departureDate < todayStr) {
-    errors.departureDate = 'Departure date cannot be in the past.';
+    errors.departureDate = ar
+      ? 'لا يمكن أن يكون تاريخ المغادرة في الماضي.'
+      : 'Departure date cannot be in the past.';
   }
   if (input.tripType === 'round-trip') {
     if (!input.returnDate) {
-      errors.returnDate = 'Choose a return date for round-trip reservations.';
+      errors.returnDate = ar
+        ? 'اختر تاريخ العودة لرحلات الذهاب والعودة.'
+        : 'Choose a return date for round-trip reservations.';
     } else if (input.departureDate && input.returnDate < input.departureDate) {
-      errors.returnDate = 'Return date must be on or after the departure date.';
+      errors.returnDate = ar
+        ? 'يجب أن يكون تاريخ العودة في نفس يوم المغادرة أو بعده.'
+        : 'Return date must be on or after the departure date.';
     }
   }
   if (input.deliveryMode === 'scheduled') {
     if (!input.scheduledDate) {
-      errors.scheduledDate = 'Select when you want your ticket delivered.';
+      errors.scheduledDate = ar
+        ? 'حدد التاريخ المطلوب لاستلام التذكرة.'
+        : 'Select when you want your ticket delivered.';
     } else if (input.scheduledDate < todayStr) {
-      errors.scheduledDate = 'Scheduled delivery date cannot be in the past.';
+      errors.scheduledDate = ar
+        ? 'لا يمكن أن يكون تاريخ الاستلام المجدول في الماضي.'
+        : 'Scheduled delivery date cannot be in the past.';
     }
   }
-  if (!input.firstName.trim() || input.firstName.trim().length < 2) {
-    errors.firstName = 'Enter passenger first name as shown on passport.';
+
+  if (Array.isArray(input.passengers) && input.passengers.length > 0) {
+    let hasPassengerError = false;
+    const perPassenger = input.passengers.map((p) => {
+      const pErr: { firstName?: string; lastName?: string } = {};
+      if (!p.firstName || p.firstName.trim().length < 2) {
+        pErr.firstName = ar
+          ? 'أدخل الاسم الأول للمسافر كما هو في جواز السفر.'
+          : 'Enter passenger first name as shown on passport.';
+        hasPassengerError = true;
+      }
+      if (!p.lastName || p.lastName.trim().length < 2) {
+        pErr.lastName = ar
+          ? 'أدخل اسم العائلة للمسافر كما هو في جواز السفر.'
+          : 'Enter passenger last name as shown on passport.';
+        hasPassengerError = true;
+      }
+      return pErr;
+    });
+
+    if (hasPassengerError) {
+      errors.passengerErrors = perPassenger;
+      if (perPassenger[0]?.firstName) errors.firstName = perPassenger[0].firstName;
+      if (perPassenger[0]?.lastName) errors.lastName = perPassenger[0].lastName;
+    }
+  } else {
+    if (!input.firstName.trim() || input.firstName.trim().length < 2) {
+      errors.firstName = ar
+        ? 'أدخل الاسم الأول للمسافر كما هو في جواز السفر.'
+        : 'Enter passenger first name as shown on passport.';
+    }
+    if (!input.lastName.trim() || input.lastName.trim().length < 2) {
+      errors.lastName = ar
+        ? 'أدخل اسم العائلة للمسافر كما هو في جواز السفر.'
+        : 'Enter passenger last name as shown on passport.';
+    }
   }
-  if (!input.lastName.trim() || input.lastName.trim().length < 2) {
-    errors.lastName = 'Enter passenger last name as shown on passport.';
-  }
+
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!input.email.trim() || !emailRegex.test(input.email.trim())) {
-    errors.email = 'Enter a valid email address for instant ticket delivery.';
+    errors.email = ar
+      ? 'أدخل بريداً إلكترونياً صحيحاً لاستلام التذكرة فوراً.'
+      : 'Enter a valid email address for instant ticket delivery.';
+  }
+
+  if (input.includeHotel) {
+    const h = input.hotelInput;
+    if (!h?.city || h.city.trim().length < 2) {
+      errors.hotelCity = ar
+        ? 'أدخل مدينة حجز الفندق.'
+        : 'Enter the hotel city.';
+    }
+    if (!h?.checkInDate) {
+      errors.hotelCheckInDate = ar
+        ? 'اختر تاريخ تسجيل الدخول للفندق.'
+        : 'Select hotel check-in date.';
+    } else if (h.checkInDate < todayStr) {
+      errors.hotelCheckInDate = ar
+        ? 'لا يمكن أن يكون تاريخ الدخول في الماضي.'
+        : 'Check-in date cannot be in the past.';
+    }
+    if (!h?.checkOutDate) {
+      errors.hotelCheckOutDate = ar
+        ? 'اختر تاريخ المغادرة من الفندق.'
+        : 'Select hotel check-out date.';
+    } else if (h.checkInDate && h.checkOutDate <= h.checkInDate) {
+      errors.hotelCheckOutDate = ar
+        ? 'يجب أن يكون تاريخ مغادرة الفندق بعد تاريخ الدخول.'
+        : 'Hotel check-out date must be after check-in date.';
+    }
   }
 
   return errors;
@@ -379,6 +534,64 @@ export function createReservationRecord(
   const pnr = options?.pnrOverride ?? generatePnrCode();
   const validUntilDate = new Date(now.getTime() + pricing.validityHours * 60 * 60 * 1000);
 
+  const normalizedPassengers: PassengerDetail[] | undefined =
+    Array.isArray(input.passengers) && input.passengers.length > 0
+      ? input.passengers.map((p) => ({
+          type: p.type,
+          title: p.title,
+          firstName: p.firstName.trim().toUpperCase(),
+          lastName: p.lastName.trim().toUpperCase(),
+        }))
+      : undefined;
+
+  const leadPassenger = normalizedPassengers?.[0];
+
+  let hotelReservation: HotelReservationDetail | undefined;
+  if (input.includeHotel && input.hotelInput) {
+    const cityClean = input.hotelInput.city.trim() || segments[0]?.destinationCity || 'Destination City';
+    const checkIn = input.hotelInput.checkInDate || input.departureDate;
+    const checkOut = input.hotelInput.checkOutDate || input.returnDate || input.departureDate;
+    const startMs = Date.parse(`${checkIn}T00:00:00Z`);
+    const endMs = Date.parse(`${checkOut}T00:00:00Z`);
+    const nights =
+      !Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs
+        ? Math.max(1, Math.round((endMs - startMs) / (24 * 60 * 60 * 1000)))
+        : 1;
+
+    hotelReservation = {
+      confirmationCode: `HTL-${pnr}`,
+      hotelName: input.hotelInput.hotelName?.trim() || `${cityClean} Central Grand Hotel`,
+      city: cityClean,
+      address: input.hotelInput.address?.trim() || `${cityClean} City Center District`,
+      roomType: input.hotelInput.roomType?.trim() || 'Standard Double / Twin Room',
+      checkInDate: checkIn,
+      checkOutDate: checkOut,
+      nights,
+      rating: input.hotelInput.rating ?? 8.6,
+      cancellationPolicy:
+        input.hotelInput.cancellationPolicy?.trim() ||
+        'Free Cancellation · Visa Hold Eligible',
+    };
+  }
+
+  let insuranceSelection: InsuranceSelectionDetail | undefined;
+  if (input.includeInsurance && input.insurancePlanId) {
+    const plan = SHARED_INSURANCE_PLANS[input.insurancePlanId];
+    if (plan) {
+      insuranceSelection = {
+        policyNumber: `INS-${pnr}`,
+        planId: plan.id,
+        planName: plan.name,
+        planNameAr: plan.nameAr,
+        coverageAmount: plan.coverageAmount,
+        coverageAmountAr: plan.coverageAmountAr,
+        startDate: input.departureDate,
+        endDate: input.returnDate || input.hotelInput?.checkOutDate || input.departureDate,
+        totalSar: pricing.insuranceSar,
+      };
+    }
+  }
+
   return {
     pnr,
     bookingReference: `DTK-${pnr}-${now.getUTCFullYear().toString().slice(-2)}`,
@@ -387,9 +600,10 @@ export function createReservationRecord(
     validUntil: validUntilDate.toISOString(),
     validityHours: pricing.validityHours,
     tripType: input.tripType,
-    passengerTitle: input.passengerTitle,
-    firstName: input.firstName.trim().toUpperCase(),
-    lastName: input.lastName.trim().toUpperCase(),
+    passengerTitle: leadPassenger?.title ?? input.passengerTitle,
+    firstName: leadPassenger?.firstName ?? input.firstName.trim().toUpperCase(),
+    lastName: leadPassenger?.lastName ?? input.lastName.trim().toUpperCase(),
+    passengers: normalizedPassengers,
     email: input.email.trim(),
     phone: input.phone?.trim(),
     deliveryMode: input.deliveryMode,
@@ -401,6 +615,9 @@ export function createReservationRecord(
     totalSar: pricing.totalSar,
     segments,
     gdsSystem,
+    visaSlug: input.visaSlug,
+    hotelReservation,
+    insuranceSelection,
   };
 }
 

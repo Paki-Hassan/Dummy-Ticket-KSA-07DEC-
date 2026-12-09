@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { motion } from 'motion/react';
 import heritageMosaic from '@/public/assets/saudi-heritage-mosaic.jpg';
 import brandIcon from '@/public/assets/aistudio/image_f84049b3.png';
+import { useLanguage } from './LanguageProvider';
 
 export interface HeroBoardingPassProps {
   from: string;
@@ -46,8 +47,11 @@ export function HeroBoardingPass({
   toCity,
   airline,
 }: HeroBoardingPassProps) {
+  const { isArabic } = useLanguage();
+
   return (
     <motion.div
+      dir="ltr"
       initial={{ opacity: 0.92, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
@@ -107,14 +111,19 @@ export function HeroBoardingPass({
                 </div>
               </div>
 
-              <span className="text-[10px] sm:text-xs font-medium text-[#0B4E3A] tracking-[-0.01em] tabular-nums text-right truncate">
+              <span
+                dir={isArabic ? 'rtl' : 'ltr'}
+                className="text-[10px] sm:text-xs font-medium text-[#0B4E3A] tracking-[-0.01em] tabular-nums text-right truncate"
+              >
                 {airline}
               </span>
             </div>
 
             {/* Origin Airport */}
-            <div className="space-y-0.5">
-              <p className="text-[11px] sm:text-xs font-medium text-[#15523E]">From</p>
+            <div className="space-y-0.5 text-left">
+              <p className="text-[11px] sm:text-xs font-medium text-[#15523E]">
+                {isArabic ? 'من' : 'From'}
+              </p>
               <p className="font-display font-extrabold text-[1.9rem] sm:text-[2.35rem] leading-none text-[#0B4E3A] tracking-tight tabular-nums">
                 {from}
               </p>
@@ -124,8 +133,13 @@ export function HeroBoardingPass({
             </div>
 
             {/* Bottom verification label */}
-            <p className="boarding-pass-blink text-[9.5px] sm:text-[11px] font-semibold text-[#DC2626] tracking-[-0.015em] leading-tight whitespace-nowrap truncate">
-              Embassy/Airline Verifiable Bookings
+            <p
+              dir={isArabic ? 'rtl' : 'ltr'}
+              className="boarding-pass-blink text-[9.5px] sm:text-[11px] font-semibold text-[#DC2626] tracking-[-0.015em] leading-tight whitespace-nowrap truncate"
+            >
+              {isArabic
+                ? 'حجوزات موثقة للسفارات والطيران'
+                : 'Embassy/Airline Verifiable Bookings'}
             </p>
           </div>
 
@@ -133,8 +147,10 @@ export function HeroBoardingPass({
           <div className="pl-3.5 sm:pl-5 pr-3 sm:pr-4 pt-5 sm:pt-6 pb-4 sm:pb-5 flex flex-col justify-between gap-2.5 min-w-0">
             <div className="flex items-center justify-between gap-2 sm:gap-3 flex-1 min-w-0">
               {/* Destination Airport + Glowing LIVE: PNR */}
-              <div className="flex flex-col justify-center space-y-0.5 min-w-0">
-                <p className="text-[11px] sm:text-xs font-medium text-[#15523E]">To</p>
+              <div className="flex flex-col justify-center space-y-0.5 min-w-0 text-left">
+                <p className="text-[11px] sm:text-xs font-medium text-[#15523E]">
+                  {isArabic ? 'إلى' : 'To'}
+                </p>
                 <p className="font-display font-extrabold text-[1.85rem] sm:text-[2.25rem] leading-none text-[#0B4E3A] tracking-tight tabular-nums">
                   {to}
                 </p>

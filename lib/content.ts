@@ -1,3 +1,5 @@
+import type { Locale } from './i18n';
+
 export interface Testimonial {
   id: string;
   headline: string;
@@ -70,6 +72,51 @@ export const PARTNER_AIRLINES: PartnerAirline[] = [
   },
 ];
 
+export const PARTNER_AIRLINES_AR: PartnerAirline[] = [
+  {
+    name: 'الخطوط السعودية',
+    code: 'SV',
+    hub: 'الرياض وجدة',
+    logo: '/assets/airlines/saudia.jpg',
+    zoomClass: 'scale-[1.24]',
+  },
+  {
+    name: 'الخطوط القطرية',
+    code: 'QR',
+    hub: 'الدوحة',
+    logo: '/assets/airlines/qatar.jpg',
+    zoomClass: 'scale-105',
+  },
+  {
+    name: 'طيران الإمارات',
+    code: 'EK',
+    hub: 'دبي',
+    logo: '/assets/airlines/emirates.jpg',
+    zoomClass: 'scale-[1.24]',
+  },
+  {
+    name: 'طيران الرياض',
+    code: 'RX',
+    hub: 'الرياض',
+    logo: '/assets/airlines/riyadh-air.jpg',
+    zoomClass: 'scale-[1.15]',
+  },
+  {
+    name: 'الاتحاد للطيران',
+    code: 'EY',
+    hub: 'أبوظبي',
+    logo: '/assets/airlines/etihad.jpg',
+    zoomClass: 'scale-[1.24]',
+  },
+  {
+    name: 'الخطوط التركية',
+    code: 'TK',
+    hub: 'إسطنبول',
+    logo: '/assets/airlines/turkish.jpg',
+    zoomClass: 'scale-[1.24]',
+  },
+];
+
 export const TESTIMONIALS: Testimonial[] = [
   {
     id: 't1',
@@ -113,6 +160,49 @@ export const TESTIMONIALS: Testimonial[] = [
   },
 ];
 
+export const TESTIMONIALS_AR: Testimonial[] = [
+  {
+    id: 't1',
+    headline: 'استلمت التذكرة فور الدفع مباشرة (أقل من دقيقة)',
+    quote:
+      'تحققت من الحجز على موقع الخطوط السعودية وكانت جميع البيانات مطابقة لجواز السفر. تواصلت مع الدعم لتعديل التاريخ وتم التحديث فوراً.',
+    author: 'ر. جانيل',
+    countryFlag: '🇸🇦',
+    route: 'RUH → CDG',
+    verifiedUse: 'طلب تأشيرة شنغن',
+  },
+  {
+    id: 't2',
+    headline: 'تمكنت من تقديم ملف التأشيرة مباشرة دون تأخير',
+    quote:
+      'كنت بحاجة إلى تأكيد حجز طيران لموعد سفارة شنغن في الرياض بوقت قصير دون شراء تذكرة غير مستردة. وصلني رمز PNR حقيقي خلال دقيقتين.',
+    author: 'كوس ك.',
+    countryFlag: '🇬🇧',
+    route: 'JED → LHR',
+    verifiedUse: 'تأشيرة بريطانيا السياحية',
+  },
+  {
+    id: 't3',
+    headline: 'نتائج موثوقة في كل نقطة تفتيش بالمطار',
+    quote:
+      'استخدمت الخدمة عدة مرات عند السفر من الدمام وجدة بخطط عودة مفتوحة. تحقق موظفو المطار من رمز الحجز مباشرة وأتموا إجراءات السفر بسلاسة.',
+    author: 'روبرت ف.',
+    countryFlag: '🇩🇪',
+    route: 'DMM → FRA',
+    verifiedUse: 'إثبات تذكرة العودة',
+  },
+  {
+    id: 't4',
+    headline: 'راحة بال تامة في كل رحلة وموعد سفارة',
+    quote:
+      'إنشاء حجز GDS حقيقي برمز PNR قابل للتحقق لدى شركة الطيران بدلاً من نماذج PDF المزيفة يصنع الفارق الكامل عند التقديم للسفارات.',
+    author: 'إلينا ج.',
+    countryFlag: '🇪🇸',
+    route: 'RUH → MAD',
+    verifiedUse: 'موعد السفارة',
+  },
+];
+
 export const EMBASSY_QUOTES = [
   {
     country: 'Embassy of Norway',
@@ -134,6 +224,30 @@ export const EMBASSY_QUOTES = [
     quote:
       'Applicants should not purchase confirmed non-refundable air tickets before obtaining the visa.',
     sourceLabel: 'Visa Services FAQ',
+  },
+];
+
+export const EMBASSY_QUOTES_AR = [
+  {
+    country: 'سفارة النرويج',
+    flag: '🇳🇴',
+    quote:
+      'حجز مبدئي لتذكرة ذهاب وعودة بتواريخ محددة بحد أقصى 90 يوماً وعدد مرات الدخول الصحيح. لا تقم بشراء التذكرة الفعلية قبل صدور التأشيرة.',
+    sourceLabel: 'قائمة متطلبات تأشيرة شنغن',
+  },
+  {
+    country: 'سفارة إسبانيا',
+    flag: '🇪🇸',
+    quote:
+      'حجز تذكرة الطيران ذهاباً وإياباً مقبول. ويُنصح بشدة بعدم شراء تذكرة الطيران المدفوعة قبل الحصول على التأشيرة.',
+    sourceLabel: 'الإرشادات القنصلية',
+  },
+  {
+    country: 'سفارة الهند',
+    flag: '🇮🇳',
+    quote:
+      'ينبغي على المتقدمين عدم شراء تذاكر طيران مؤكدة غير قابلة للاسترداد قبل صدور التأشيرة.',
+    sourceLabel: 'الأسئلة الشائعة لخدمات التأشيرات',
   },
 ];
 
@@ -217,3 +331,100 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     ],
   },
 ];
+
+export const FAQ_CATEGORIES_AR: FaqCategory[] = [
+  {
+    id: 'about',
+    label: 'عن Dummy Ticket KSA',
+    items: [
+      {
+        question: 'ما هي خدمة Dummy Ticket KSA (dummyticketksa.com)؟',
+        answer:
+          'هي خدمة مؤتمتة لحجوزات الطيران المبدئية مصممة للمسافرين في المملكة العربية السعودية وحول العالم. يتم إنشاء كل حجز عبر شركاء السفر المعتمدين في أنظمة GDS ويتضمن رمز حجز حقيقي (PNR) مكون من 6 أحرف قابل للتحقق.',
+      },
+      {
+        question: 'لماذا تستخدم Dummy Ticket KSA؟',
+        answer:
+          'تحصل على تسليم فوري عبر البريد الإلكتروني خلال دقيقتين، ورمز PNR حقيقي قابل للتحقق لدى شركات الطيران ومقبول لتأشيرات شنغن وبريطانيا وأمريكا ودول الخليج، بأسعار واضحة تبدأ من 20-30 ريال سعودي ودعم بشري على مدار الساعة.',
+      },
+      {
+        question: 'كيف تتم عملية الحجز؟',
+        answer:
+          'أدخل خط السير (ذهاب فقط أو ذهاب وعودة)، وتواريخ السفر، والاسم كما في جواز السفر. أتمم رسوم الحجز، وستستلم خط سير الرحلة بصيغة PDF ورمز PNR المباشر عبر البريد والتحميل الفوري في أقل من دقيقتين.',
+      },
+      {
+        question: 'هل يمكنني استخدام الحجز لتأشيرات شنغن والسفارات؟',
+        answer:
+          'نعم. تنصح معظم السفارات المتقدمين صراحةً بعدم شراء تذاكر طيران مدفوعة بالكامل قبل الموافقة على التأشيرة. تشمل حجوزات GDS المعتمدة لدينا خط سير الرحلة الكامل ورمز PNR لمراكز VFS Global وتأشير والسفارات.',
+      },
+    ],
+  },
+  {
+    id: 'tickets',
+    label: 'التذاكر والحجوزات',
+    items: [
+      {
+        question: 'كم مدة صلاحية حجز الطيران؟',
+        answer:
+          'تبقى الحجوزات القياسية نشطة لمدة لا تقل عن 48 ساعة من وقت الإصدار. ولإجراءات التأشيرات الأطول، يمكنك اختيار باقة الصلاحية الممتدة لمدة 7 أيام أو 14 يوماً أثناء الدفع.',
+      },
+      {
+        question: 'كيف يمكنني التحقق من رمز PNR الخاص بي؟',
+        answer:
+          'يمكنك التحقق من رمز PNR مباشرة عبر صفحة "إدارة الحجز" في موقع شركة الطيران باستخدام الرمز المكون من 6 أحرف واسم العائلة، أو عبر أداة التحقق من PNR المدمجة في موقعنا.',
+      },
+      {
+        question: 'ماذا أستلم بعد إتمام الحجز؟',
+        answer:
+          'تستلم قسيمة خط سير طيران قابلة للتحميل والطباعة تحتوي على مقاطع الرحلة المؤكدة، وأرقام الرحلات، واسم المسافر المطابق للجواز، ورمز حجز GDS PNR القابل للتحقق.',
+      },
+      {
+        question: 'هل يجب عليّ إلغاء الحجز يدوياً؟',
+        answer:
+          'لا. بمجرد انتهاء مدة الصلاحية، يُلغى حجز المقعد المؤقت تلقائياً دون أي رسوم إلغاء أو غرامات.',
+      },
+      {
+        question: 'متى أحجز إذا كان موعد التأشيرة الأسبوع القادم؟',
+        answer:
+          'اختر خيار "اشترِ الآن واستلم لاحقاً" وحدد تاريخ التفعيل الدقيق ليبدأ سريان صلاحية الحجز في صباح يوم موعدك بالسفارة.',
+      },
+    ],
+  },
+  {
+    id: 'issues',
+    label: 'مشاكل الطلب والتعديلات',
+    items: [
+      {
+        question: 'أخطأت في اسم المسافر أو تاريخ السفر، ماذا أفعل؟',
+        answer:
+          'إذا اخترت إضافة التعديل المرن أثناء الدفع، يمكنك طلب تعديل مجاني واحد على الاسم أو التاريخ أو الوجهة خلال فترة الصلاحية عبر فريق الدعم على مدار الساعة.',
+      },
+      {
+        question: 'لم أجد حجزي على موقع شركة الطيران، ما السبب؟',
+        answer:
+          'إذا كان اسم العائلة مركباً (مثل: Al Mansoor)، أدخله بدون مسافات (ALMANSOOR) في بوابة شركة الطيران، وتأكد من أحرف رمز PNR الستة. كما يمكنك مراسلة support@dummyticketksa.com للرد خلال 30 دقيقة.',
+      },
+      {
+        question: 'هل يمكنني ترقية الحجز إلى تذكرة طيران فعلية مدفوعة؟',
+        answer:
+          'نعم. تواصل مع مكتب السفر لدينا قبل انتهاء صلاحية الحجز وسنزودك بسعر التذكرة الفعلي لإصدار رقم تذكرة إلكترونية على نفس خط السير.',
+      },
+    ],
+  },
+];
+
+export function getPartnerAirlines(lang: Locale): PartnerAirline[] {
+  return lang === 'ar' ? PARTNER_AIRLINES_AR : PARTNER_AIRLINES;
+}
+
+export function getTestimonials(lang: Locale): Testimonial[] {
+  return lang === 'ar' ? TESTIMONIALS_AR : TESTIMONIALS;
+}
+
+export function getEmbassyQuotes(lang: Locale) {
+  return lang === 'ar' ? EMBASSY_QUOTES_AR : EMBASSY_QUOTES;
+}
+
+export function getFaqCategories(lang: Locale): FaqCategory[] {
+  return lang === 'ar' ? FAQ_CATEGORIES_AR : FAQ_CATEGORIES;
+}

@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono, Cairo } from 'next/font/google';
+import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono, Cairo, Montserrat } from 'next/font/google';
 import './globals.css';
 import 'flag-icons/css/flag-icons.min.css';
+import { cookies } from 'next/headers';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { LanguageProvider } from '@/components/LanguageProvider';
+import { DEFAULT_LOCALE, isLocale } from '@/lib/i18n';
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -14,7 +17,6 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '700'],
   variable: '--font-dm-sans',
   display: 'swap',
 });
@@ -30,6 +32,13 @@ const cairoArabic = Cairo({
   subsets: ['arabic'],
   weight: ['600', '700', '800'],
   variable: '--font-cairo',
+  display: 'swap',
+});
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  weight: ['800', '900'],
+  variable: '--font-montserrat',
   display: 'swap',
 });
 
@@ -51,16 +60,24 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const cookieStore = await cookies();
+  const cookieLang = cookieStore.get('dtk_lang')?.value;
+  const initialLang = isLocale(cookieLang) ? cookieLang : DEFAULT_LOCALE;
+
   return (
     <html
-      lang="en"
-      className={`${plusJakarta.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${cairoArabic.variable}`}
+      lang={initialLang}
+      dir={initialLang === 'ar' ? 'rtl' : 'ltr'}
+      className={`${plusJakarta.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${cairoArabic.variable} ${montserrat.variable}`}
+      suppressHydrationWarning
     >
       <body className="min-h-screen flex flex-col bg-white text-[#1D2766]" suppressHydrationWarning>
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+        <LanguageProvider initialLang={initialLang}>
+          <SiteHeader />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 import { BookingOrderFlow } from '@/components/BookingOrderFlow';
+import { OrderPageTitle } from '@/components/OrderPageTitle';
 
 interface OrderPageProps {
   searchParams: Promise<{
@@ -20,11 +21,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
   return (
     <div className="bg-gradient-to-b from-[#EAFBF8] via-white to-white py-10 sm:py-14 px-4 sm:px-6">
       <div className="max-w-[1200px] mx-auto space-y-8">
-        <div className="max-w-2xl">
-          <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#1D2766] tracking-tight text-balance">
-            Book your verifiable flight reservation
-          </h1>
-        </div>
+        <OrderPageTitle />
 
         <BookingOrderFlow
           initialOrigin={initialOrigin}

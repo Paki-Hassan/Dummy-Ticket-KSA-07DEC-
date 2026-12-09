@@ -108,7 +108,7 @@ export function DropdownSelect<T extends string = string>({
         onKeyDown={handleKeyDown}
         className={`w-full ${
           compact ? 'min-h-[46px] py-2.5' : 'min-h-[50px] py-3'
-        } px-4 rounded-2xl bg-white border-[1.5px] flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer focus:outline-none ${
+        } px-4 rounded-2xl bg-white border-[1.5px] flex items-center justify-between gap-2.5 text-start transition-colors cursor-pointer focus:outline-none ${
           error
             ? 'border-[#DC2626]'
             : open
@@ -153,7 +153,7 @@ export function DropdownSelect<T extends string = string>({
                       e.preventDefault();
                       selectOption(opt);
                     }}
-                    className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${
+                    className={`w-full px-4 py-3 text-start flex items-center justify-between gap-3 transition-colors ${
                       isActive || isSelected
                         ? 'bg-[#F0FAF8]'
                         : 'bg-white hover:bg-[#F7FCFB]'

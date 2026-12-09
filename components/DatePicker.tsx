@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLanguage } from './LanguageProvider';
 
 interface DatePickerProps {
   id: string;
@@ -15,7 +16,8 @@ interface DatePickerProps {
   compact?: boolean;
 }
 
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+const WEEKDAYS_EN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+const WEEKDAYS_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'] as const;
 
 function parseIsoParts(iso?: string): { year: number; month: number; day: number } | null {
   if (!iso) return null;
@@ -39,26 +41,28 @@ function getTodayIso(): string {
   return toIsoDate(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 }
 
-function formatDisplayDate(iso: string): { main: string; weekday: string } | null {
+function formatDisplayDate(iso: string, isArabic: boolean): { main: string; weekday: string } | null {
   const parts = parseIsoParts(iso);
   if (!parts) return null;
   const dt = new Date(Date.UTC(parts.year, parts.month, parts.day));
-  const main = new Intl.DateTimeFormat('en-US', {
+  const locale = isArabic ? 'ar-u-ca-gregory-nu-latn' : 'en-US';
+  const main = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
   }).format(dt);
-  const weekday = new Intl.DateTimeFormat('en-US', {
+  const weekday = new Intl.DateTimeFormat(locale, {
     weekday: 'short',
     timeZone: 'UTC',
   }).format(dt);
   return { main, weekday };
 }
 
-function formatMonthTitle(year: number, month: number): string {
+function formatMonthTitle(year: number, month: number, isArabic: boolean): string {
   const dt = new Date(Date.UTC(year, month, 1));
-  return new Intl.DateTimeFormat('en-US', {
+  const locale = isArabic ? 'ar-u-ca-gregory-nu-latn' : 'en-US';
+  return new Intl.DateTimeFormat(locale, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -73,12 +77,14 @@ export function DatePicker({
   minDate,
   maxDate,
   error,
-  placeholder = 'Select date',
+  placeholder,
   compact = false,
 }: DatePickerProps) {
+  const { isArabic } = useLanguage();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
+  const resolvedPlaceholder = placeholder ?? (isArabic ? 'اختر التاريخ' : 'Select date');
   const todayIso = useMemo(() => getTodayIso(), []);
 
   const [viewMonth, setViewMonth] = useState<{ year: number; month: number }>(() => {
@@ -158,7 +164,10 @@ export function DatePicker({
     );
   }, [maxDate, viewMonth.year, viewMonth.month]);
 
-  const formatted = value ? formatDisplayDate(value) : null;
+  const formatted = value ? formatDisplayDate(value, isArabic) : null;
+  const weekdays = isArabic ? WEEKDAYS_AR : WEEKDAYS_EN;
+  const PrevIcon = isArabic ? ChevronRight : ChevronLeft;
+  const NextIcon = isArabic ? ChevronLeft : ChevronRight;
 
   return (
     <div ref={wrapperRef} className="relative space-y-1.5">
@@ -179,7 +188,7 @@ export function DatePicker({
         onClick={handleToggle}
         className={`w-full ${
           compact ? 'min-h-[46px] py-2.5' : 'min-h-[54px] py-2.5'
-        } px-4 rounded-2xl bg-white border-[1.5px] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus:outline-none ${
+        } px-4 rounded-2xl bg-white border-[1.5px] flex items-center justify-between gap-3 text-start transition-colors cursor-pointer focus:outline-none ${
           error
             ? 'border-[#DC2626]'
             : open
@@ -196,7 +205,7 @@ export function DatePicker({
               {formatted.main}
             </span>
           ) : (
-            <span className="text-sm text-[#94A3B8] truncate">{placeholder}</span>
+            <span className="text-sm text-[#94A3B8] truncate">{resolvedPlaceholder}</span>
           )}
         </span>
 
@@ -212,8 +221,8 @@ export function DatePicker({
       {open && (
         <div
           role="dialog"
-          aria-label={`Choose ${label}`}
-          className="absolute z-40 left-0 mt-1.5 w-full min-w-[280px] max-w-[330px] bg-white rounded-2xl border border-[#CBD5E1] shadow-[0_14px_34px_-10px_rgba(29,39,102,0.16)] overflow-hidden p-4 space-y-3"
+          aria-label={isArabic ? `اختر ${label}` : `Choose ${label}`}
+          className="absolute z-40 start-0 mt-1.5 w-full min-w-[280px] max-w-[330px] bg-white rounded-2xl border border-[#CBD5E1] shadow-[0_14px_34px_-10px_rgba(29,39,102,0.16)] overflow-hidden p-4 space-y-3"
         >
           {/* Month Header */}
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F1F5F9]">
@@ -221,28 +230,28 @@ export function DatePicker({
               type="button"
               disabled={!canGoPrev}
               onClick={() => shiftMonth(-1)}
-              aria-label="Previous month"
+              aria-label={isArabic ? 'الشهر السابق' : 'Previous month'}
               className="w-8 h-8 rounded-xl inline-flex items-center justify-center text-[#1D2766] hover:bg-[#F0FAF8] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <PrevIcon className="w-4 h-4" />
             </button>
             <span className="font-display font-bold text-sm text-[#1D2766]">
-              {formatMonthTitle(viewMonth.year, viewMonth.month)}
+              {formatMonthTitle(viewMonth.year, viewMonth.month, isArabic)}
             </span>
             <button
               type="button"
               disabled={!canGoNext}
               onClick={() => shiftMonth(1)}
-              aria-label="Next month"
+              aria-label={isArabic ? 'الشهر التالي' : 'Next month'}
               className="w-8 h-8 rounded-xl inline-flex items-center justify-center text-[#1D2766] hover:bg-[#F0FAF8] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
-              <ChevronRight className="w-4 h-4" />
+              <NextIcon className="w-4 h-4" />
             </button>
           </div>
 
           {/* Weekday Labels */}
           <div className="grid grid-cols-7 gap-1 text-center">
-            {WEEKDAYS.map((wd) => (
+            {weekdays.map((wd) => (
               <span
                 key={wd}
                 className="text-[11px] font-display font-semibold text-[#8A96B2] py-1"

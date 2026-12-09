@@ -1,6 +1,8 @@
 'use client';
 
 import { Minus, Plus } from 'lucide-react';
+import { useLanguage } from './LanguageProvider';
+import type { Locale } from '@/lib/i18n';
 
 export interface PassengerCounts {
   adults: number;
@@ -14,8 +16,17 @@ interface PassengerSelectorProps {
   maxPassengers?: number;
 }
 
-export function formatPassengerSummary({ adults, children, infants }: PassengerCounts): string {
+export function formatPassengerSummary(
+  { adults, children, infants }: PassengerCounts,
+  lang: Locale = 'en'
+): string {
   const parts: string[] = [];
+  if (lang === 'ar') {
+    if (adults > 0) parts.push(`${adults} ${adults === 1 ? 'بالغ' : 'بالغين'}`);
+    if (children > 0) parts.push(`${children} ${children === 1 ? 'طفل' : 'أطفال'}`);
+    if (infants > 0) parts.push(`${infants} ${infants === 1 ? 'رضيع' : 'رضّع'}`);
+    return parts.join('، ') || '1 بالغ';
+  }
   if (adults > 0) parts.push(`${adults} ${adults === 1 ? 'Adult' : 'Adults'}`);
   if (children > 0) parts.push(`${children} ${children === 1 ? 'Child' : 'Children'}`);
   if (infants > 0) parts.push(`${infants} ${infants === 1 ? 'Infant' : 'Infants'}`);
@@ -27,6 +38,7 @@ export function PassengerSelector({
   onChange,
   maxPassengers = 9,
 }: PassengerSelectorProps) {
+  const { isArabic } = useLanguage();
   const total = value.adults + value.children + value.infants;
   const atMax = total >= maxPassengers;
 
@@ -52,7 +64,7 @@ export function PassengerSelector({
   const rows = [
     {
       key: 'adults',
-      label: 'Adults',
+      label: isArabic ? 'بالغون' : 'Adults',
       ageRange: '(12+)',
       count: value.adults,
       canDec: value.adults > 1,
@@ -62,7 +74,7 @@ export function PassengerSelector({
     },
     {
       key: 'children',
-      label: 'Children',
+      label: isArabic ? 'أطفال' : 'Children',
       ageRange: '(2 - 11)',
       count: value.children,
       canDec: value.children > 0,
@@ -72,7 +84,7 @@ export function PassengerSelector({
     },
     {
       key: 'infants',
-      label: 'Infants',
+      label: isArabic ? 'رضّع' : 'Infants',
       ageRange: '(0 - 1)',
       count: value.infants,
       canDec: value.infants > 0,
@@ -86,17 +98,17 @@ export function PassengerSelector({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-display font-bold text-[#1D2766] tabular-nums">
-          Passengers{' '}
+          {isArabic ? 'المسافرون' : 'Passengers'}{' '}
           <span className="text-[#0F766E] font-bold">({total})</span>
         </p>
         <span className="text-xs text-[#6B7699]">
-          Max {maxPassengers} per booking
+          {isArabic ? `الحد الأقصى ${maxPassengers} لكل حجز` : `Max ${maxPassengers} per booking`}
         </span>
       </div>
 
       <div
         role="group"
-        aria-label="Passengers"
+        aria-label={isArabic ? 'المسافرون' : 'Passengers'}
         className="w-full bg-white rounded-2xl border border-[#DCEEEB] px-5 sm:px-6 divide-y divide-[#EEF2F6]"
       >
         {rows.map((row) => (
@@ -106,13 +118,15 @@ export function PassengerSelector({
           >
             <p className="text-[15px] sm:text-base text-[#1D2766]">
               <span className="font-display font-semibold">{row.label}</span>{' '}
-              <span className="text-sm font-normal text-[#64748B]">{row.ageRange}</span>
+              <span className="text-sm font-normal text-[#64748B]" dir="ltr">
+                {row.ageRange}
+              </span>
             </p>
 
             <div className="flex items-center gap-4 sm:gap-5">
               <button
                 type="button"
-                aria-label={`Decrease ${row.label}`}
+                aria-label={isArabic ? `تقليل ${row.label}` : `Decrease ${row.label}`}
                 disabled={!row.canDec}
                 onClick={row.onDec}
                 className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${
@@ -130,7 +144,7 @@ export function PassengerSelector({
 
               <button
                 type="button"
-                aria-label={`Increase ${row.label}`}
+                aria-label={isArabic ? `زيادة ${row.label}` : `Increase ${row.label}`}
                 disabled={!row.canInc}
                 onClick={row.onInc}
                 className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${

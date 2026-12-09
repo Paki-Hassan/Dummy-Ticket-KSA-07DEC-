@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { LiveFlightLeg, LiveFlightOffer } from '@/lib/gojinko';
 import { AirlineLogo } from './AirlineLogo';
+import { useLanguage } from './LanguageProvider';
 
 interface FlightOfferListProps {
   offers: LiveFlightOffer[];
@@ -49,10 +50,10 @@ function buildFallbackLeg(offer: LiveFlightOffer, destination: string): LiveFlig
   };
 }
 
-function formatShortDate(isoDate: string): string {
+function formatShortDate(isoDate: string, isArabic: boolean): string {
   const parsed = Date.parse(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(parsed)) return isoDate;
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(isArabic ? 'ar-u-ca-gregory-nu-latn' : 'en-US', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -63,13 +64,24 @@ function formatShortDate(isoDate: string): string {
 function LegSummaryRow({
   leg,
   showDirectionBadge,
+  isArabic,
 }: {
   leg: LiveFlightLeg;
   showDirectionBadge: boolean;
+  isArabic: boolean;
 }) {
   const flightNums = leg.segments.map((s) => s.flightNumber).join(' · ');
-  const stopLabel =
-    leg.stops === 0
+  const stopLabel = isArabic
+    ? leg.stops === 0
+      ? 'مباشر'
+      : leg.stops === 1
+        ? `توقف واحد${leg.layovers[0] ? ` عبر ${leg.layovers[0].airportIata}` : ''}`
+        : `${leg.stops} توقفات${
+            leg.layovers.length > 0
+              ? ` عبر ${leg.layovers.map((l) => l.airportIata).join(', ')}`
+              : ''
+          }`
+    : leg.stops === 0
       ? 'Non-stop'
       : leg.stops === 1
         ? `1 stop${leg.layovers[0] ? ` via ${leg.layovers[0].airportIata}` : ''}`
@@ -93,7 +105,13 @@ function LegSummaryRow({
                   ) : (
                     <PlaneLanding className="w-2.5 h-2.5" aria-hidden="true" />
                   )}
-                  {leg.direction === 'outbound' ? 'Outbound' : 'Return'}
+                  {leg.direction === 'outbound'
+                    ? isArabic
+                      ? 'الذهاب'
+                      : 'Outbound'
+                    : isArabic
+                      ? 'العودة'
+                      : 'Return'}
                 </span>
               )}
               <span className="font-display font-bold text-xs sm:text-sm text-[#1D2766] truncate">
@@ -101,10 +119,12 @@ function LegSummaryRow({
               </span>
             </div>
             <p className="text-[11px] text-[#4A5578] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span className="font-mono">{flightNums}</span>
+              <span className="font-mono" dir="ltr">
+                {flightNums}
+              </span>
               <span aria-hidden="true">·</span>
               <span className="font-display font-extrabold text-xs text-[#0B122C] tabular-nums">
-                {formatShortDate(leg.departureDate)}
+                {formatShortDate(leg.departureDate, isArabic)}
               </span>
             </p>
           </div>
@@ -122,7 +142,7 @@ function LegSummaryRow({
       </div>
 
       {/* Horizontal Time & Route Bar */}
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 pt-0.5">
+      <div dir="ltr" className="grid grid-cols-[auto_1fr_auto] items-center gap-3 pt-0.5">
         <div className="text-left tabular-nums">
           <p className="font-display font-extrabold text-base sm:text-lg leading-tight text-[#1D2766]">
             {leg.departureTime}
@@ -152,14 +172,20 @@ function LegSummaryRow({
             <Plane className="w-3.5 h-3.5 text-[#0F766E] shrink-0 ml-0.5" aria-hidden="true" />
           </div>
           {leg.stops === 0 ? (
-            <span className="text-[10px] font-medium text-[#0F766E]">Direct flight</span>
+            <span className="text-[10px] font-medium text-[#0F766E]">
+              {isArabic ? 'رحلة مباشرة' : 'Direct flight'}
+            </span>
           ) : (
             <span className="text-[10px] font-medium text-[#92400E] text-center truncate max-w-full">
               {leg.layovers
                 .map((l) =>
                   l.duration !== '—'
-                    ? `${l.duration} in ${l.airportCity} (${l.airportIata})`
-                    : `Transit in ${l.airportCity} (${l.airportIata})`
+                    ? isArabic
+                      ? `${l.duration} في ${l.airportCity} (${l.airportIata})`
+                      : `${l.duration} in ${l.airportCity} (${l.airportIata})`
+                    : isArabic
+                      ? `ترانزيت في ${l.airportCity} (${l.airportIata})`
+                      : `Transit in ${l.airportCity} (${l.airportIata})`
                 )
                 .join(' · ')}
             </span>
@@ -190,6 +216,7 @@ export function FlightOfferList({
   onSelect,
   destination,
 }: FlightOfferListProps) {
+  const { isArabic } = useLanguage();
   const visibleOffers = offers.slice(0, MAX_VISIBLE_OPTIONS);
 
   return (
@@ -206,7 +233,7 @@ export function FlightOfferList({
             type="button"
             onClick={() => onSelect(offer.id)}
             aria-pressed={isSelected}
-            className={`w-full text-left rounded-2xl border p-4 space-y-3.5 transition-all focus:outline-2 focus:outline-[#1D2766] ${
+            className={`w-full text-start rounded-2xl border p-4 space-y-3.5 transition-all focus:outline-2 focus:outline-[#1D2766] ${
               isSelected
                 ? 'bg-[#EAFBF8]/70 border-[#0F766E] ring-1 ring-[#0F766E]'
                 : 'bg-white border-[#CBE7E2] hover:border-[#0F766E]/60'
@@ -215,10 +242,12 @@ export function FlightOfferList({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#DCEEEB]/80">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-display font-bold text-[#4A5578]">
-                  Option {index + 1} · {isRoundTrip ? 'Round-Trip' : 'One-Way'}
+                  {isArabic
+                    ? `الخيار ${index + 1} · ${isRoundTrip ? 'ذهاب وعودة' : 'ذهاب فقط'}`
+                    : `Option ${index + 1} · ${isRoundTrip ? 'Round-Trip' : 'One-Way'}`}
                 </span>
                 <span className="px-2 py-0.5 rounded-md bg-[#F1F5F9] border border-[#CBD5E1] text-[10px] font-display font-bold text-[#1D2766]">
-                  Economy (Y-Class)
+                  {isArabic ? 'الدرجة السياحية (Y)' : 'Economy (Y-Class)'}
                 </span>
               </div>
               <span
@@ -229,19 +258,19 @@ export function FlightOfferList({
                 {isSelected ? (
                   <>
                     <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Selected</span>
+                    <span>{isArabic ? 'تم الاختيار' : 'Selected'}</span>
                   </>
                 ) : (
-                  <span>Select flight</span>
+                  <span>{isArabic ? 'اختر الرحلة' : 'Select flight'}</span>
                 )}
               </span>
             </div>
 
-            <LegSummaryRow leg={outbound} showDirectionBadge={isRoundTrip} />
+            <LegSummaryRow leg={outbound} showDirectionBadge={isRoundTrip} isArabic={isArabic} />
 
             {inbound && (
               <div className="pt-3 border-t border-dashed border-[#B8E3DC]">
-                <LegSummaryRow leg={inbound} showDirectionBadge />
+                <LegSummaryRow leg={inbound} showDirectionBadge isArabic={isArabic} />
               </div>
             )}
           </button>
