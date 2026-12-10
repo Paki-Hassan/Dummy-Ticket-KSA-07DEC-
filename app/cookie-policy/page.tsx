@@ -13,9 +13,21 @@ export default function CookiePolicyPage() {
     <div className="bg-gradient-to-b from-[#EAFBF8] via-white to-white py-12 px-4 sm:px-6">
       <article className="max-w-[860px] mx-auto bg-white rounded-3xl border border-[#CBE7E2] p-7 sm:p-11 space-y-7 text-[#3D496B] text-sm leading-relaxed">
         <header className="space-y-2 border-b border-[#EBF7F5] pb-5">
-          <p className="text-xs font-medium text-[#4A5578]">
-            {isArabic ? 'Dummyticketksa.com · قانوني' : 'Dummyticketksa.com · Legal'}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs font-medium text-[#4A5578]">
+              {isArabic ? 'Dummyticketksa.com · قانوني' : 'Dummyticketksa.com · Legal'}
+            </p>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#1D2766] bg-[#F8FCFB] px-4 py-1.5 text-xs font-display font-bold text-[#1D2766] hover:bg-[#EAFBF8] transition-colors cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+              <span>
+                {isArabic ? 'إعدادات ملفات تعريف الارتباط' : 'Cookie Settings'}
+              </span>
+            </button>
+          </div>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#1D2766] tracking-tight">
             {isArabic
               ? 'سياسة ملفات تعريف الارتباط — Dummyticketksa.com'
@@ -174,7 +186,7 @@ export default function CookiePolicyPage() {
             >
               <SlidersHorizontal className="w-4 h-4 text-[#0F766E]" aria-hidden="true" />
               <span>
-                {isArabic ? 'فتح إعدادات ملفات تعريف الارتباط' : 'Open Cookie Settings'}
+                {isArabic ? 'إعدادات ملفات تعريف الارتباط' : 'Cookie Settings'}
               </span>
             </button>
           </div>

@@ -2,14 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Globe, Mail, SlidersHorizontal } from 'lucide-react';
+import { Globe, Mail } from 'lucide-react';
 import { useLanguage } from './LanguageProvider';
-import { useCookiePreferences } from './CookiePreferencesProvider';
 import { KsaWordmark } from './KsaWordmark';
 
 export function SiteFooter() {
   const { isArabic } = useLanguage();
-  const { openCookieSettings } = useCookiePreferences();
 
   return (
     <footer className="bg-[#1D2766] text-white border-t border-[#2E3C73]">
@@ -135,41 +133,38 @@ export function SiteFooter() {
                     {isArabic ? 'سياسة ملفات تعريف الارتباط' : 'Cookie Policy'}
                   </Link>
                 </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={openCookieSettings}
-                    className="inline-flex items-center gap-1.5 hover:text-[#B4F1E7] transition-colors cursor-pointer"
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{isArabic ? 'إعدادات ملفات تعريف الارتباط' : 'Cookie Settings'}</span>
-                  </button>
-                </li>
               </ul>
             </div>
           </nav>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-white/65">
-          <p>
-            {isArabic
-              ? 'حجوزات GDS فورية للمسافرين من الرياض وجدة والدمام وجميع أنحاء العالم.'
-              : 'Instant GDS reservations for Riyadh, Jeddah, Dammam & international travelers.'}
-          </p>
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={openCookieSettings}
-              className="inline-flex items-center gap-1.5 text-white/80 hover:text-[#B4F1E7] underline underline-offset-4 transition-colors cursor-pointer"
+        {/* Accepted Payment Methods */}
+        <div className="pt-6 flex flex-wrap items-center justify-end gap-2.5">
+          <span className="text-xs font-medium text-white/75 me-1">
+            {isArabic ? 'الدفع الآمن المقبول:' : 'Accepted payments:'}
+          </span>
+          {[
+            { src: '/assets/payments/visa.png', alt: 'Visa' },
+            { src: '/assets/payments/mastercard.png', alt: 'Mastercard' },
+            { src: '/assets/payments/applepay.png', alt: 'Apple Pay' },
+            { src: '/assets/payments/googlepay.png', alt: 'Google Pay' },
+            { src: '/assets/payments/mada.png', alt: 'mada' },
+          ].map((item) => (
+            <span
+              key={item.alt}
+              className="relative w-[56px] h-[34px] rounded-lg bg-white border border-white/25 shadow-xs overflow-hidden flex items-center justify-center shrink-0"
+              title={item.alt}
             >
-              <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
-              <span>{isArabic ? 'إعدادات ملفات تعريف الارتباط' : 'Cookie Settings'}</span>
-            </button>
-            <span aria-hidden="true" className="text-white/30">·</span>
-            <p className="tabular-nums">
-              {isArabic ? 'تبدأ من 20-30 ريال سعودي' : 'Starting from 30 SAR'}
-            </p>
-          </div>
+              <Image
+                src={item.src}
+                alt={item.alt}
+                width={56}
+                height={34}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain"
+              />
+            </span>
+          ))}
         </div>
       </div>
     </footer>
